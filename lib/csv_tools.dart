@@ -25,8 +25,10 @@ class ImportResult {
       lines.add('Skipped $duplicates that were already in the app.');
     }
     if (vehiclesCreated > 0) {
-      lines.add('Created $vehiclesCreated new '
-          '${vehiclesCreated == 1 ? 'vehicle' : 'vehicles'}.');
+      lines.add(
+        'Created $vehiclesCreated new '
+        '${vehiclesCreated == 1 ? 'vehicle' : 'vehicles'}.',
+      );
     }
     if (problems.isNotEmpty) {
       lines.add('');
@@ -56,14 +58,16 @@ class CsvTools {
     for (final vehicle in vehicles) {
       final entries = await AppDatabase.loadEntries(vehicle.id);
       for (final e in entries) {
-        lines.add(_line([
-          vehicle.name,
-          _formatDate(e.date),
-          '${e.odometer}',
-          '${e.litres}',
-          e.cost.toStringAsFixed(2),
-          e.fullTank ? 'yes' : 'no',
-        ]));
+        lines.add(
+          _line([
+            vehicle.name,
+            _formatDate(e.date),
+            '${e.odometer}',
+            '${e.litres}',
+            e.cost.toStringAsFixed(2),
+            e.fullTank ? 'yes' : 'no',
+          ]),
+        );
         count++;
       }
     }
@@ -80,23 +84,32 @@ class CsvTools {
     final vehicles = await AppDatabase.loadVehicles();
     final lines = <String>[
       _line([
-        'vehicle', 'date', 'odometer_km', 'service_type', 'category',
-        'cost', 'notes',
+        'vehicle',
+        'date',
+        'odometer_km',
+        'service_type',
+        'category',
+        'cost',
+        'notes',
       ]),
     ];
     var count = 0;
     for (final vehicle in vehicles) {
-      final entries = await AppDatabase.loadServices(vehicle.id); // newest first
+      final entries = await AppDatabase.loadServices(
+        vehicle.id,
+      ); // newest first
       for (final e in entries.reversed) {
-        lines.add(_line([
-          vehicle.name,
-          _formatDate(e.date),
-          e.odometer == null ? '' : '${e.odometer}',
-          e.serviceType,
-          e.category,
-          e.cost.toStringAsFixed(2),
-          e.notes,
-        ]));
+        lines.add(
+          _line([
+            vehicle.name,
+            _formatDate(e.date),
+            e.odometer == null ? '' : '${e.odometer}',
+            e.serviceType,
+            e.category,
+            e.cost.toStringAsFixed(2),
+            e.notes,
+          ]),
+        );
         count++;
       }
     }
@@ -144,8 +157,10 @@ class CsvTools {
       if (cCost == null) 'cost',
     ];
     if (missing.isNotEmpty) {
-      result.problems.add('The file is missing these columns: '
-          '${missing.join(', ')}.');
+      result.problems.add(
+        'The file is missing these columns: '
+        '${missing.join(', ')}.',
+      );
       return result;
     }
 
@@ -156,8 +171,9 @@ class CsvTools {
       final existing = seen[vehicleId];
       if (existing != null) return existing;
       final entries = await AppDatabase.loadEntries(vehicleId);
-      final keys =
-          entries.map((e) => '${_formatDate(e.date)}|${e.odometer}').toSet();
+      final keys = entries
+          .map((e) => '${_formatDate(e.date)}|${e.odometer}')
+          .toSet();
       seen[vehicleId] = keys;
       return keys;
     }
@@ -177,8 +193,10 @@ class CsvTools {
         continue;
       }
       if (date == null) {
-        result.problems.add('$label: date not understood '
-            '("${_cell(row, cDate)}"). Use 2025-03-14 or 14/03/2025.');
+        result.problems.add(
+          '$label: date not understood '
+          '("${_cell(row, cDate)}"). Use 2025-03-14 or 14/03/2025.',
+        );
         continue;
       }
       if (odometer == null || odometer < 0) {
@@ -203,14 +221,16 @@ class CsvTools {
         continue;
       }
 
-      await AppDatabase.insertEntry(FuelEntry(
-        vehicleId: vehicleId,
-        date: date,
-        odometer: odometer,
-        litres: litres,
-        cost: cost,
-        fullTank: fullTank,
-      ));
+      await AppDatabase.insertEntry(
+        FuelEntry(
+          vehicleId: vehicleId,
+          date: date,
+          odometer: odometer,
+          litres: litres,
+          cost: cost,
+          fullTank: fullTank,
+        ),
+      );
       keys.add(key);
       result.added++;
     }
@@ -239,8 +259,10 @@ class CsvTools {
       if (cCost == null) 'cost',
     ];
     if (missing.isNotEmpty) {
-      result.problems.add('The file is missing these columns: '
-          '${missing.join(', ')}.');
+      result.problems.add(
+        'The file is missing these columns: '
+        '${missing.join(', ')}.',
+      );
       return result;
     }
 
@@ -252,8 +274,11 @@ class CsvTools {
       if (existing != null) return existing;
       final entries = await AppDatabase.loadServices(vehicleId);
       final keys = entries
-          .map((e) => '${_formatDate(e.date)}|${e.odometer}|'
-              '${e.serviceType.trim().toLowerCase()}')
+          .map(
+            (e) =>
+                '${_formatDate(e.date)}|${e.odometer}|'
+                '${e.serviceType.trim().toLowerCase()}',
+          )
           .toSet();
       seen[vehicleId] = keys;
       return keys;
@@ -267,8 +292,7 @@ class CsvTools {
       final date = _parseDate(_cell(row, cDate));
       final odoText = _cell(row, cOdo);
       final noOdometer = odoText.isEmpty || odoText.toLowerCase() == 'null';
-      final int? odometer =
-          noOdometer ? null : _parseNumber(odoText)?.round();
+      final int? odometer = noOdometer ? null : _parseNumber(odoText)?.round();
       final type = _cell(row, cType);
       final cost = _parseNumber(_cell(row, cCost));
 
@@ -277,11 +301,13 @@ class CsvTools {
         continue;
       }
       if (date == null) {
-        result.problems.add('$label: date not understood '
-            '("${_cell(row, cDate)}"). Use 2025-03-14 or 14/03/2025.');
+        result.problems.add(
+          '$label: date not understood '
+          '("${_cell(row, cDate)}"). Use 2025-03-14 or 14/03/2025.',
+        );
         continue;
       }
-            if (!noOdometer && (odometer == null || odometer < 0)) {
+      if (!noOdometer && (odometer == null || odometer < 0)) {
         result.problems.add('$label: odometer is not a valid number.');
         continue;
       }
@@ -302,15 +328,17 @@ class CsvTools {
         continue;
       }
 
-      await AppDatabase.saveService(ServiceEntry(
-        vehicleId: vehicleId,
-        date: date,
-        odometer: odometer,
-        serviceType: type,
-        category: _parseCategory(_cell(row, cCategory)),
-        cost: cost,
-        notes: _cell(row, cNotes),
-      ));
+      await AppDatabase.saveService(
+        ServiceEntry(
+          vehicleId: vehicleId,
+          date: date,
+          odometer: odometer,
+          serviceType: type,
+          category: _parseCategory(_cell(row, cCategory)),
+          cost: cost,
+          notes: _cell(row, cNotes),
+        ),
+      );
       keys.add(key);
       result.added++;
     }
@@ -336,8 +364,12 @@ class CsvTools {
   // Returns true if saved or shared, false if the person cancelled.
   static Future<bool> _saveCsv(String fileName, String content) async {
     // The three bytes at the start make Excel show £ and accents correctly.
-    final bytes =
-        Uint8List.fromList([0xEF, 0xBB, 0xBF, ...utf8.encode(content)]);
+    final bytes = Uint8List.fromList([
+      0xEF,
+      0xBB,
+      0xBF,
+      ...utf8.encode(content),
+    ]);
 
     // Android has no "save as" dialog, so the file goes to the share menu
     // (Files, Drive, email and so on) and the person picks where it lands.
@@ -381,8 +413,8 @@ class CsvTools {
     }
     return utf8.decode(bytes, allowMalformed: true);
   }
- }
-  
+}
+
 // ------------------------------------------------------------ vehicle lookup
 
 // Matches vehicle names in a file to vehicles in the app, creating any that
@@ -428,8 +460,10 @@ class _Sheet {
 
     final header = all[headerAt];
     for (var i = 0; i < header.length; i++) {
-      final name =
-          header[i].trim().toLowerCase().replaceAll(RegExp(r'[\s-]+'), '_');
+      final name = header[i].trim().toLowerCase().replaceAll(
+        RegExp(r'[\s-]+'),
+        '_',
+      );
       if (name.isNotEmpty) _index.putIfAbsent(name, () => i);
     }
 
@@ -463,8 +497,9 @@ List<List<String>> _parseCsv(String input) {
   if (text.startsWith('\uFEFF')) text = text.substring(1);
 
   final firstLine = text.split(RegExp(r'[\r\n]')).first;
-  final delimiter =
-      (firstLine.contains(';') && !firstLine.contains(',')) ? ';' : ',';
+  final delimiter = (firstLine.contains(';') && !firstLine.contains(','))
+      ? ';'
+      : ',';
 
   final rows = <List<String>>[];
   var row = <String>[];
@@ -585,6 +620,7 @@ bool? _parseYesNo(String input) {
   }
   return null; // empty or unknown
 }
+
 // Unknown or empty categories count as "service".
 String _parseCategory(String input) {
   final t = input.trim().toLowerCase();

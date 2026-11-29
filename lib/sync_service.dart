@@ -147,7 +147,7 @@ class SyncService extends ChangeNotifier {
     await writer.close();
   }
 
-    // Used when you open a receipt that isn't on this device yet.
+  // Used when you open a receipt that isn't on this device yet.
   Future<SmbConnect> connectForReceipts() async {
     final config = await SyncConfigStore.load();
     if (!config.enabled || !config.isComplete) {
@@ -196,7 +196,7 @@ class SyncService extends ChangeNotifier {
         'saved_at': DateTime.now().toIso8601String(),
         ...export,
       });
-            await _writeText(connect, '$folderPath/$ownName', text);
+      await _writeText(connect, '$folderPath/$ownName', text);
 
       // 3. Receipt files: upload new ones, remove deleted ones and, in full
       // mode, download the ones this device is missing. A problem here must

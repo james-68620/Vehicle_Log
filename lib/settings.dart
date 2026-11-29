@@ -91,8 +91,7 @@ class AppSettings extends ChangeNotifier {
   String get consumptionUnit => _imperial ? 'MPG' : 'L/100km';
 
   // Stored kilometres -> whole number in the chosen unit.
-  int displayDistance(int km) =>
-      _imperial ? (km / _kmPerMile).round() : km;
+  int displayDistance(int km) => _imperial ? (km / _kmPerMile).round() : km;
 
   // Whole number typed in the chosen unit -> kilometres for storage.
   int distanceFromDisplay(int value) =>

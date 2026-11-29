@@ -1,9 +1,8 @@
 import 'dart:io';
-import 'dart:typed_data';
 
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:image/image.dart' as img;
 import 'package:image_picker/image_picker.dart';
 import 'package:open_filex/open_filex.dart';
@@ -26,11 +25,17 @@ Uint8List? _shrink(Uint8List bytes) {
   final upright = img.bakeOrientation(decoded); // honour the phone's rotation
   img.Image result = upright;
   if (upright.width >= upright.height && upright.width > _maxPixels) {
-    result = img.copyResize(upright,
-        width: _maxPixels, interpolation: img.Interpolation.average);
+    result = img.copyResize(
+      upright,
+      width: _maxPixels,
+      interpolation: img.Interpolation.average,
+    );
   } else if (upright.height > upright.width && upright.height > _maxPixels) {
-    result = img.copyResize(upright,
-        height: _maxPixels, interpolation: img.Interpolation.average);
+    result = img.copyResize(
+      upright,
+      height: _maxPixels,
+      interpolation: img.Interpolation.average,
+    );
   }
   return Uint8List.fromList(img.encodeJpg(result, quality: 82));
 }
@@ -72,16 +77,16 @@ class AttachmentStore {
       ImagePicker().pickImage(source: ImageSource.camera);
 
   static Future<XFile?> chooseFile() => openFile(
-        // Android's picker can wrongly grey out files when filtered.
-        acceptedTypeGroups: Platform.isAndroid
-            ? <XTypeGroup>[]
-            : [
-                const XTypeGroup(
-                  label: 'Photos and PDFs',
-                  extensions: ['jpg', 'jpeg', 'png', 'webp', 'bmp', 'pdf'],
-                ),
-              ],
-      );
+    // Android's picker can wrongly grey out files when filtered.
+    acceptedTypeGroups: Platform.isAndroid
+        ? <XTypeGroup>[]
+        : [
+            const XTypeGroup(
+              label: 'Photos and PDFs',
+              extensions: ['jpg', 'jpeg', 'png', 'webp', 'bmp', 'pdf'],
+            ),
+          ],
+  );
 
   // ---- adding and removing ----
 
@@ -332,7 +337,7 @@ class _AttachmentsSectionState extends State<AttachmentsSection> {
           File(path),
           fit: BoxFit.cover,
           cacheWidth: 96,
-          errorBuilder: (_, __, ___) => const Icon(Icons.broken_image),
+          errorBuilder: (_, _, _) => const Icon(Icons.broken_image),
         ),
       );
     }
@@ -442,7 +447,7 @@ class _AttachmentViewerPageState extends State<AttachmentViewerPage> {
               child: Center(
                 child: Image.file(
                   File(_showOriginal ? _originalPath : _displayPath),
-                  errorBuilder: (_, __, ___) =>
+                  errorBuilder: (_, _, _) =>
                       const Icon(Icons.broken_image, size: 64),
                 ),
               ),

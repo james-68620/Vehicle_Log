@@ -60,8 +60,9 @@ class BackgroundSync {
           frequency: const Duration(minutes: 15),
           // Syncing needs Wi-Fi; checking reminders alone needs nothing.
           constraints: Constraints(
-            networkType:
-                syncOn ? NetworkType.unmetered : NetworkType.notRequired,
+            networkType: syncOn
+                ? NetworkType.unmetered
+                : NetworkType.notRequired,
           ),
         );
       }

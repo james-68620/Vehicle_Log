@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'database.dart';
 import 'models.dart';
@@ -53,12 +53,13 @@ ReminderInfo evaluateReminder(
 
   final parts = <String>[];
 
-    // Distance (needs the last service to have a mileage)
+  // Distance (needs the last service to have a mileage)
   final intervalKm = reminder.intervalKm;
   final lastKm = last.odometer;
   if (intervalKm != null && lastKm != null) {
-    final nowKm =
-        (currentKm != null && currentKm > lastKm) ? currentKm : lastKm;
+    final nowKm = (currentKm != null && currentKm > lastKm)
+        ? currentKm
+        : lastKm;
     final left = lastKm + intervalKm - nowKm;
     if (left < 0) {
       parts.add('${settings.formatDistance(-left)} overdue');
@@ -152,10 +153,8 @@ class _RemindersSectionState extends State<RemindersSection> {
     final result = await Navigator.push<ServiceReminder>(
       context,
       MaterialPageRoute(
-        builder: (context) => ReminderFormPage(
-          vehicleId: widget.vehicle.id,
-          existing: existing,
-        ),
+        builder: (context) =>
+            ReminderFormPage(vehicleId: widget.vehicle.id, existing: existing),
       ),
     );
     if (result != null) {
@@ -192,8 +191,7 @@ class _RemindersSectionState extends State<RemindersSection> {
     final every = [
       if (reminder.intervalKm != null)
         settings.formatDistance(reminder.intervalKm!),
-      if (reminder.intervalMonths != null)
-        '${reminder.intervalMonths} months',
+      if (reminder.intervalMonths != null) '${reminder.intervalMonths} months',
     ].join(' or ');
 
     return ListTile(
@@ -272,12 +270,15 @@ class _ReminderFormPageState extends State<ReminderFormPage> {
     super.initState();
     final r = widget.existing;
     final km = r?.intervalKm;
-    _initialDistance = km == null ? '' : settings.displayDistance(km).toString();
+    _initialDistance = km == null
+        ? ''
+        : settings.displayDistance(km).toString();
 
     _typeController = TextEditingController(text: r?.serviceType);
     _distanceController = TextEditingController(text: _initialDistance);
-    _monthsController =
-        TextEditingController(text: r?.intervalMonths?.toString());
+    _monthsController = TextEditingController(
+      text: r?.intervalMonths?.toString(),
+    );
   }
 
   @override
@@ -378,9 +379,8 @@ class _ReminderFormPageState extends State<ReminderFormPage> {
                       'Must match the type you use when logging services',
                 ),
                 textCapitalization: TextCapitalization.sentences,
-                validator: (value) => (value == null || value.trim().isEmpty)
-                    ? 'Required'
-                    : null,
+                validator: (value) =>
+                    (value == null || value.trim().isEmpty) ? 'Required' : null,
               ),
               const SizedBox(height: 8),
               Wrap(

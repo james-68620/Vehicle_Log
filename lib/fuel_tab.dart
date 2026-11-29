@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:uuid/uuid.dart';
 
 import 'attachments.dart';
@@ -167,12 +167,13 @@ class _FuelFormPageState extends State<FuelFormPage> {
   @override
   void initState() {
     super.initState();
-        final e = widget.existing;
+    final e = widget.existing;
     _entryId = e?.id ?? const Uuid().v4();
     _date = e?.date ?? DateTime.now();
     _fullTank = e?.fullTank ?? true;
-    _initialOdometer =
-        e == null ? '' : settings.displayDistance(e.odometer).toString();
+    _initialOdometer = e == null
+        ? ''
+        : settings.displayDistance(e.odometer).toString();
     _odometerController = TextEditingController(text: _initialOdometer);
     _litresController = TextEditingController(text: e?.litres.toString());
     _costController = TextEditingController(text: e?.cost.toString());
@@ -182,7 +183,7 @@ class _FuelFormPageState extends State<FuelFormPage> {
   void dispose() {
     _odometerController.dispose();
     _litresController.dispose();
-        _costController.dispose();
+    _costController.dispose();
     // Leaving a new entry unsaved: don't keep receipts for it.
     if (widget.existing == null && !_saved) {
       AttachmentStore.removeAllFor(_entryId);
@@ -217,7 +218,7 @@ class _FuelFormPageState extends State<FuelFormPage> {
     if (!_formKey.currentState!.validate()) return;
 
     final entry = FuelEntry(
-            id: _entryId, // the same id the receipts are attached to
+      id: _entryId, // the same id the receipts are attached to
       vehicleId: widget.vehicleId,
       date: _date,
       odometer: _odometerKm(),
@@ -225,7 +226,7 @@ class _FuelFormPageState extends State<FuelFormPage> {
       cost: double.parse(_costController.text),
       fullTank: _fullTank,
     );
-        _saved = true;
+    _saved = true;
     Navigator.pop(context, entry); // send the entry back to the list page
   }
 
@@ -311,11 +312,13 @@ class _FuelFormPageState extends State<FuelFormPage> {
                 controller: _litresController,
                 decoration: InputDecoration(
                   labelText: 'Litres',
-                  helperText:
-                      capacity == null ? null : 'Tank capacity: $capacity L',
+                  helperText: capacity == null
+                      ? null
+                      : 'Tank capacity: $capacity L',
                 ),
-                keyboardType:
-                    const TextInputType.numberWithOptions(decimal: true),
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
                 validator: (value) {
                   final error = _requiredNumber(value);
                   if (error != null) return error;
@@ -332,8 +335,9 @@ class _FuelFormPageState extends State<FuelFormPage> {
                 decoration: InputDecoration(
                   labelText: 'Total cost${settings.currencyLabel}',
                 ),
-                keyboardType:
-                    const TextInputType.numberWithOptions(decimal: true),
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
                 validator: _requiredNumber,
               ),
               CheckboxListTile(
@@ -344,7 +348,7 @@ class _FuelFormPageState extends State<FuelFormPage> {
                 onChanged: (value) => setState(() => _fullTank = value ?? true),
               ),
               const SizedBox(height: 16),
-                            const SizedBox(height: 8),
+              const SizedBox(height: 8),
               AttachmentsSection(parentType: 'fuel', parentId: _entryId),
               const SizedBox(height: 16),
               FilledButton(onPressed: _save, child: const Text('Save')),

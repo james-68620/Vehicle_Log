@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'database.dart';
 import 'models.dart';
@@ -60,9 +60,11 @@ class _VehicleTabState extends State<VehicleTab> {
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
     final due = DateTime(date.year, date.month, date.day);
-    final days = DateTime.utc(due.year, due.month, due.day)
-        .difference(DateTime.utc(today.year, today.month, today.day))
-        .inDays;
+    final days = DateTime.utc(
+      due.year,
+      due.month,
+      due.day,
+    ).difference(DateTime.utc(today.year, today.month, today.day)).inDays;
 
     String status;
     Color? colour;
@@ -156,8 +158,9 @@ class _VehicleFormPageState extends State<VehicleFormPage> {
     super.initState();
     final v = widget.existing;
     final mileageKm = v?.mileage;
-    _initialMileage =
-        mileageKm == null ? '' : settings.displayDistance(mileageKm).toString();
+    _initialMileage = mileageKm == null
+        ? ''
+        : settings.displayDistance(mileageKm).toString();
 
     _nameController = TextEditingController(text: v?.name);
     _regController = TextEditingController(text: v?.regNumber);
@@ -194,7 +197,8 @@ class _VehicleFormPageState extends State<VehicleFormPage> {
       setState(() => _motDate = picked);
     }
   }
-    Future<void> _pickTaxDate() async {
+
+  Future<void> _pickTaxDate() async {
     final now = DateTime.now();
     final picked = await showDatePicker(
       context: context,
@@ -262,14 +266,14 @@ class _VehicleFormPageState extends State<VehicleFormPage> {
                   helperText: 'Shown in the title bar, e.g. "Family car"',
                 ),
                 textCapitalization: TextCapitalization.words,
-                validator: (value) => (value == null || value.trim().isEmpty)
-                    ? 'Required'
-                    : null,
+                validator: (value) =>
+                    (value == null || value.trim().isEmpty) ? 'Required' : null,
               ),
               TextFormField(
                 controller: _regController,
-                decoration:
-                    const InputDecoration(labelText: 'Registration (optional)'),
+                decoration: const InputDecoration(
+                  labelText: 'Registration (optional)',
+                ),
                 textCapitalization: TextCapitalization.characters,
               ),
               TextFormField(
@@ -279,7 +283,9 @@ class _VehicleFormPageState extends State<VehicleFormPage> {
               ),
               TextFormField(
                 controller: _modelController,
-                decoration: const InputDecoration(labelText: 'Model (optional)'),
+                decoration: const InputDecoration(
+                  labelText: 'Model (optional)',
+                ),
                 textCapitalization: TextCapitalization.words,
               ),
               TextFormField(
@@ -302,8 +308,9 @@ class _VehicleFormPageState extends State<VehicleFormPage> {
                 decoration: const InputDecoration(
                   labelText: 'Fuel tank capacity in litres (optional)',
                 ),
-                keyboardType:
-                    const TextInputType.numberWithOptions(decimal: true),
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
                 validator: (value) {
                   if (value == null || value.trim().isEmpty) return null;
                   final litres = double.tryParse(value.trim());
@@ -346,23 +353,23 @@ class _VehicleFormPageState extends State<VehicleFormPage> {
                       ),
                 onTap: _pickMotDate,
               ),
-                          ListTile(
-              contentPadding: EdgeInsets.zero,
-              title: const Text('Tax due date (optional)'),
-              subtitle: Text(
-                _taxDate == null
-                    ? 'Not set'
-                    : _taxDate!.toIso8601String().split('T').first,
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('Tax due date (optional)'),
+                subtitle: Text(
+                  _taxDate == null
+                      ? 'Not set'
+                      : _taxDate!.toIso8601String().split('T').first,
+                ),
+                trailing: _taxDate == null
+                    ? const Icon(Icons.calendar_today)
+                    : IconButton(
+                        icon: const Icon(Icons.clear),
+                        tooltip: 'Clear date',
+                        onPressed: () => setState(() => _taxDate = null),
+                      ),
+                onTap: _pickTaxDate,
               ),
-              trailing: _taxDate == null
-                  ? const Icon(Icons.calendar_today)
-                  : IconButton(
-                      icon: const Icon(Icons.clear),
-                      tooltip: 'Clear date',
-                      onPressed: () => setState(() => _taxDate = null),
-                    ),
-              onTap: _pickTaxDate,
-            ),
               const SizedBox(height: 24),
               FilledButton(onPressed: _save, child: const Text('Save')),
             ],

@@ -1,5 +1,5 @@
 import 'package:fl_chart/fl_chart.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'database.dart';
 import 'models.dart';
@@ -8,8 +8,18 @@ import 'settings.dart';
 const double _kmPerMile = 1.609344; // same value as in settings.dart
 
 const List<String> _monthNames = [
-  'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-  'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
+  'May',
+  'Jun',
+  'Jul',
+  'Aug',
+  'Sep',
+  'Oct',
+  'Nov',
+  'Dec',
 ];
 
 // e.g. "26 Nov 25"
@@ -99,15 +109,16 @@ class _StatsTabState extends State<StatsTab> {
     final averageConsumption = segments.isEmpty
         ? '–'
         : '${settings.consumption(segLitres, segKm).toStringAsFixed(1)} '
-            '${settings.consumptionUnit}';
+              '${settings.consumptionUnit}';
 
     final distanceInUnit = settings.imperial ? segKm / _kmPerMile : segKm * 1.0;
     final costPerDistance = segments.isEmpty
         ? '–'
         : settings.formatMoney(segCost / distanceInUnit, decimals: 3);
 
-    final averageFill =
-        _fuel.isEmpty ? '–' : settings.formatMoney(fuelTotal / _fuel.length);
+    final averageFill = _fuel.isEmpty
+        ? '–'
+        : settings.formatMoney(fuelTotal / _fuel.length);
 
     final distanceLogged = _fuel.length < 2
         ? '–'
@@ -117,10 +128,12 @@ class _StatsTabState extends State<StatsTab> {
     final consumptionSpots = <FlSpot>[];
     final consumptionLabels = <String>[];
     for (int i = 0; i < segments.length; i++) {
-      consumptionSpots.add(FlSpot(
-        i.toDouble(),
-        settings.consumption(segments[i].litres, segments[i].km),
-      ));
+      consumptionSpots.add(
+        FlSpot(
+          i.toDouble(),
+          settings.consumption(segments[i].litres, segments[i].km),
+        ),
+      );
       consumptionLabels.add(_dateLabel(segments[i].entry.date));
     }
 
@@ -129,7 +142,9 @@ class _StatsTabState extends State<StatsTab> {
     final priceLabels = <String>[];
     for (final fill in _fuel) {
       if (fill.litres <= 0) continue;
-      priceSpots.add(FlSpot(priceSpots.length.toDouble(), fill.cost / fill.litres));
+      priceSpots.add(
+        FlSpot(priceSpots.length.toDouble(), fill.cost / fill.litres),
+      );
       priceLabels.add(_dateLabel(fill.date));
     }
 
@@ -297,10 +312,8 @@ class _TrendChart extends StatelessWidget {
             sideTitles: SideTitles(
               showTitles: true,
               reservedSize: 44,
-              getTitlesWidget: (value, meta) => Text(
-                value.toStringAsFixed(decimals),
-                style: smallText,
-              ),
+              getTitlesWidget: (value, meta) =>
+                  Text(value.toStringAsFixed(decimals), style: smallText),
             ),
           ),
           bottomTitles: AxisTitles(
@@ -395,10 +408,8 @@ class _MonthlySpendChart extends StatelessWidget {
             sideTitles: SideTitles(
               showTitles: true,
               reservedSize: 44,
-              getTitlesWidget: (value, meta) => Text(
-                value.toStringAsFixed(0),
-                style: smallText,
-              ),
+              getTitlesWidget: (value, meta) =>
+                  Text(value.toStringAsFixed(0), style: smallText),
             ),
           ),
           bottomTitles: AxisTitles(

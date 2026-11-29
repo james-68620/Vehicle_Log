@@ -1,4 +1,5 @@
 import 'dart:io';
+
 import 'attachments.dart';
 import 'sync_on_change.dart';
 
@@ -29,7 +30,7 @@ class AppDatabase {
       path,
       version: 10,
       // Runs only when the database is first created.
-            onCreate: (db, version) async {
+      onCreate: (db, version) async {
         await _createAttachmentTable(db);
         await db.execute('''
           CREATE TABLE vehicles (
@@ -79,7 +80,9 @@ class AppDatabase {
               deleted INTEGER NOT NULL DEFAULT 0
             )
           ''');
-          await db.execute('ALTER TABLE fuel_entries ADD COLUMN vehicle_id TEXT');
+          await db.execute(
+            'ALTER TABLE fuel_entries ADD COLUMN vehicle_id TEXT',
+          );
 
           // Create a first vehicle and give all existing entries to it.
           final vehicleId = const Uuid().v4();
@@ -103,23 +106,25 @@ class AppDatabase {
           await db.execute('ALTER TABLE vehicles ADD COLUMN make TEXT');
           await db.execute('ALTER TABLE vehicles ADD COLUMN model TEXT');
           await db.execute('ALTER TABLE vehicles ADD COLUMN year INTEGER');
-          await db.execute('ALTER TABLE vehicles ADD COLUMN tank_capacity REAL');
+          await db.execute(
+            'ALTER TABLE vehicles ADD COLUMN tank_capacity REAL',
+          );
           await db.execute('ALTER TABLE vehicles ADD COLUMN mileage INTEGER');
           await db.execute('ALTER TABLE vehicles ADD COLUMN mot_date TEXT');
         }
-                if (oldVersion < 7) {
+        if (oldVersion < 7) {
           await _createAttachmentTable(db);
         }
         if (oldVersion < 6) {
           await _createReminderTable(db);
         }
-              if (oldVersion < 8) {
-        // Service mileage becomes optional: rebuild the table without NOT NULL.
-        await db.execute(
-          'ALTER TABLE service_entries RENAME TO service_entries_old',
-        );
-        await _createServiceTable(db);
-        await db.execute('''
+        if (oldVersion < 8) {
+          // Service mileage becomes optional: rebuild the table without NOT NULL.
+          await db.execute(
+            'ALTER TABLE service_entries RENAME TO service_entries_old',
+          );
+          await _createServiceTable(db);
+          await db.execute('''
           INSERT INTO service_entries
             (id, vehicle_id, date, odometer, service_type, cost, notes,
              updated_at, deleted)
@@ -127,26 +132,28 @@ class AppDatabase {
              updated_at, deleted
           FROM service_entries_old
         ''');
-        await db.execute('DROP TABLE service_entries_old');
-      }
-            if (oldVersion < 9) {
-        // Maintenance categories. Existing entries become "service".
-        final columns = await db.rawQuery('PRAGMA table_info(service_entries)');
-        final hasCategory = columns.any((c) => c['name'] == 'category');
-        if (!hasCategory) {
-          await db.execute(
-            "ALTER TABLE service_entries ADD COLUMN category TEXT NOT NULL DEFAULT 'service'",
+          await db.execute('DROP TABLE service_entries_old');
+        }
+        if (oldVersion < 9) {
+          // Maintenance categories. Existing entries become "service".
+          final columns = await db.rawQuery(
+            'PRAGMA table_info(service_entries)',
           );
+          final hasCategory = columns.any((c) => c['name'] == 'category');
+          if (!hasCategory) {
+            await db.execute(
+              "ALTER TABLE service_entries ADD COLUMN category TEXT NOT NULL DEFAULT 'service'",
+            );
+          }
         }
-      }
-            if (oldVersion < 10) {
-        // Vehicle tax due date.
-        final columns = await db.rawQuery('PRAGMA table_info(vehicles)');
-        final hasTax = columns.any((c) => c['name'] == 'tax_date');
-        if (!hasTax) {
-          await db.execute('ALTER TABLE vehicles ADD COLUMN tax_date TEXT');
+        if (oldVersion < 10) {
+          // Vehicle tax due date.
+          final columns = await db.rawQuery('PRAGMA table_info(vehicles)');
+          final hasTax = columns.any((c) => c['name'] == 'tax_date');
+          if (!hasTax) {
+            await db.execute('ALTER TABLE vehicles ADD COLUMN tax_date TEXT');
+          }
         }
-      }
       },
     );
     return _db!;
@@ -169,7 +176,7 @@ class AppDatabase {
     ''');
   }
 
-    static Future<void> _createAttachmentTable(Database db) async {
+  static Future<void> _createAttachmentTable(Database db) async {
     await db.execute('''
       CREATE TABLE IF NOT EXISTS attachments (
         id TEXT PRIMARY KEY,
@@ -218,7 +225,7 @@ class AppDatabase {
       vehicle.toMap(),
       conflictAlgorithm: ConflictAlgorithm.replace,
     );
-        SyncOnChange.request();
+    SyncOnChange.request();
   }
 
   static Future<void> deleteVehicle(String id) async {
@@ -229,13 +236,14 @@ class AppDatabase {
       where: 'id = ?',
       whereArgs: [id],
     );
-        SyncOnChange.request();
+    SyncOnChange.request();
   }
 
   // The highest odometer reading logged for this vehicle (fuel or service).
   static Future<int?> latestOdometer(String vehicleId) async {
     final db = await get();
-    final rows = await db.rawQuery('''
+    final rows = await db.rawQuery(
+      '''
       SELECT MAX(odometer) AS latest FROM (
         SELECT odometer FROM fuel_entries
           WHERE vehicle_id = ? AND deleted = 0
@@ -243,7 +251,9 @@ class AppDatabase {
         SELECT odometer FROM service_entries
           WHERE vehicle_id = ? AND deleted = 0
       )
-    ''', [vehicleId, vehicleId]);
+    ''',
+      [vehicleId, vehicleId],
+    );
     return rows.first['latest'] as int?;
   }
 
@@ -269,11 +279,13 @@ class AppDatabase {
       entry.toMap(),
       conflictAlgorithm: ConflictAlgorithm.replace,
     );
-        SyncOnChange.request();
+    SyncOnChange.request();
   }
 
-    static Future<void> deleteEntry(String id) async {
-    await AttachmentStore.removeAllFor(id); // deleting an entry removes its receipts
+  static Future<void> deleteEntry(String id) async {
+    await AttachmentStore.removeAllFor(
+      id,
+    ); // deleting an entry removes its receipts
     final db = await get();
     await db.update(
       'fuel_entries',
@@ -281,7 +293,7 @@ class AppDatabase {
       where: 'id = ?',
       whereArgs: [id],
     );
-        SyncOnChange.request();
+    SyncOnChange.request();
   }
 
   // ---- Service entries ----
@@ -305,10 +317,10 @@ class AppDatabase {
       entry.toMap(),
       conflictAlgorithm: ConflictAlgorithm.replace,
     );
-        SyncOnChange.request();
+    SyncOnChange.request();
   }
 
-    static Future<void> deleteService(String id) async {
+  static Future<void> deleteService(String id) async {
     await AttachmentStore.removeAllFor(id);
     final db = await get();
     await db.update(
@@ -317,7 +329,7 @@ class AppDatabase {
       where: 'id = ?',
       whereArgs: [id],
     );
-        SyncOnChange.request();
+    SyncOnChange.request();
   }
 
   // ---- Service reminders ----
@@ -340,7 +352,7 @@ class AppDatabase {
       reminder.toMap(),
       conflictAlgorithm: ConflictAlgorithm.replace,
     );
-        SyncOnChange.request();
+    SyncOnChange.request();
   }
 
   static Future<void> deleteReminder(String id) async {
@@ -351,10 +363,10 @@ class AppDatabase {
       where: 'id = ?',
       whereArgs: [id],
     );
-        SyncOnChange.request();
+    SyncOnChange.request();
   }
 
-    // ---- Attachments (receipts and invoices) ----
+  // ---- Attachments (receipts and invoices) ----
 
   static Future<List<Attachment>> loadAttachments(String parentId) async {
     final db = await get();
@@ -388,7 +400,7 @@ class AppDatabase {
     SyncOnChange.request();
   }
 
-    // Every receipt record, including deleted ones, for tidying up on sync.
+  // Every receipt record, including deleted ones, for tidying up on sync.
   static Future<List<Attachment>> loadAllAttachments() async {
     final db = await get();
     final rows = await db.query('attachments');
@@ -397,7 +409,7 @@ class AppDatabase {
 
   // ---- Sync ----
 
-    static const _syncTables = [
+  static const _syncTables = [
     'attachments',
     'vehicles',
     'fuel_entries',
@@ -452,8 +464,9 @@ class AppDatabase {
             whereArgs: [id],
           );
           if (local.isNotEmpty) {
-            final localTime =
-                DateTime.tryParse(local.first['updated_at'] as String);
+            final localTime = DateTime.tryParse(
+              local.first['updated_at'] as String,
+            );
             if (localTime != null && !remoteTime.isAfter(localTime)) continue;
           }
 

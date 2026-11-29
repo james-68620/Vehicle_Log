@@ -40,8 +40,10 @@ class ReminderNotifier {
   static Future<bool> requestPermission() async {
     if (!Platform.isAndroid) return false;
     await _init();
-    final android = _plugin.resolvePlatformSpecificImplementation<
-        AndroidFlutterLocalNotificationsPlugin>();
+    final android = _plugin
+        .resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin
+        >();
     final granted = await android?.requestNotificationsPermission();
     return granted ?? false;
   }
@@ -126,8 +128,8 @@ class ReminderNotifier {
     } else {
       await prefs.remove(_prefKey(key)); // all fine again
     }
-    
   }
+
   static Future<void> _checkTax(
     SharedPreferences prefs,
     Vehicle vehicle,
@@ -171,7 +173,7 @@ class ReminderNotifier {
       await prefs.remove(_prefKey(key)); // all fine again
     }
   }
-  
+
   static Future<void> _checkServices(
     SharedPreferences prefs,
     Vehicle vehicle,
@@ -203,8 +205,9 @@ class ReminderNotifier {
       final info = evaluateReminder(reminder, last, currentKm);
       if (info.status == ReminderStatus.soon ||
           info.status == ReminderStatus.overdue) {
-        final word =
-            info.status == ReminderStatus.overdue ? 'overdue' : 'due soon';
+        final word = info.status == ReminderStatus.overdue
+            ? 'overdue'
+            : 'due soon';
         await _notifyIfNeeded(
           prefs,
           key,

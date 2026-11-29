@@ -1,5 +1,6 @@
 import 'dart:io';
-import 'package:flutter/material.dart';
+
+import 'package:material_ui/material_ui.dart';
 
 import 'background_sync.dart';
 import 'csv_tools.dart';
@@ -61,20 +62,19 @@ class _SettingsPageState extends State<SettingsPage> {
   }
 
   SyncConfig _currentConfig() => SyncConfig(
-        enabled: _enabled,
-        host: _hostController.text.trim(),
-        share: _shareController.text.trim(),
-        folder: _folderController.text.trim(),
-        domain: _domainController.text.trim(),
-        username: _usernameController.text.trim(),
-        password: _passwordController.text,
-      );
+    enabled: _enabled,
+    host: _hostController.text.trim(),
+    share: _shareController.text.trim(),
+    folder: _folderController.text.trim(),
+    domain: _domainController.text.trim(),
+    username: _usernameController.text.trim(),
+    password: _passwordController.text,
+  );
 
   void _show(String message) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message)),
-    );
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
   }
 
   // True if the form is valid and has all the details needed to connect.
@@ -200,8 +200,10 @@ class _SettingsPageState extends State<SettingsPage> {
     if (value) {
       final granted = await ReminderNotifier.requestPermission();
       if (!granted) {
-        _show('Notifications are blocked. Allow them for this app in '
-            'Android settings, then try again.');
+        _show(
+          'Notifications are blocked. Allow them for this app in '
+          'Android settings, then try again.',
+        );
         return;
       }
     }
@@ -216,10 +218,7 @@ class _SettingsPageState extends State<SettingsPage> {
       builder: (context, _) => Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            'Notifications',
-            style: Theme.of(context).textTheme.titleMedium,
-          ),
+          Text('Notifications', style: Theme.of(context).textTheme.titleMedium),
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
             title: const Text('Remind me about MOT and services'),
@@ -241,7 +240,7 @@ class _SettingsPageState extends State<SettingsPage> {
     );
   }
 
-    bool _dataBusy = false;
+  bool _dataBusy = false;
 
   // Runs an import or export and shows what happened in a dialog.
   Future<void> _runData(Future<String> Function() action) async {
@@ -291,8 +290,9 @@ class _SettingsPageState extends State<SettingsPage> {
           runSpacing: 8,
           children: [
             OutlinedButton(
-              onPressed:
-                  _dataBusy ? null : () => _runData(CsvTools.exportFuelFile),
+              onPressed: _dataBusy
+                  ? null
+                  : () => _runData(CsvTools.exportFuelFile),
               child: const Text('Export fuel log'),
             ),
             OutlinedButton(
@@ -302,8 +302,9 @@ class _SettingsPageState extends State<SettingsPage> {
               child: const Text('Export service history'),
             ),
             OutlinedButton(
-              onPressed:
-                  _dataBusy ? null : () => _runData(CsvTools.importFuelFile),
+              onPressed: _dataBusy
+                  ? null
+                  : () => _runData(CsvTools.importFuelFile),
               child: const Text('Import fuel log'),
             ),
             OutlinedButton(
@@ -318,7 +319,7 @@ class _SettingsPageState extends State<SettingsPage> {
     );
   }
 
-    Widget _receiptsSection(BuildContext context) {
+  Widget _receiptsSection(BuildContext context) {
     return ListenableBuilder(
       listenable: settings,
       builder: (context, _) => Column(
@@ -430,8 +431,7 @@ class _SettingsPageState extends State<SettingsPage> {
                 icon: Icon(
                   _hidePassword ? Icons.visibility : Icons.visibility_off,
                 ),
-                onPressed: () =>
-                    setState(() => _hidePassword = !_hidePassword),
+                onPressed: () => setState(() => _hidePassword = !_hidePassword),
               ),
             ),
             obscureText: _hidePassword,
@@ -483,7 +483,7 @@ class _SettingsPageState extends State<SettingsPage> {
               children: [
                 _unitsSection(context),
                 const SizedBox(height: 24),
-                                _currencySection(context),
+                _currencySection(context),
                 const SizedBox(height: 24),
                 _dataSection(context),
                 const SizedBox(height: 24),

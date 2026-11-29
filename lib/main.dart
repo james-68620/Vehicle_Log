@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'background_sync.dart';
 import 'database.dart';
@@ -16,8 +16,8 @@ Future<void> main() async {
   // Needed before using plugins (like shared_preferences) at startup.
   WidgetsFlutterBinding.ensureInitialized();
   await settings.load();
-   syncService.start(); // runs in the background; doesn't delay startup
-    BackgroundSync.apply(); // schedules the Android background job
+  syncService.start(); // runs in the background; doesn't delay startup
+  BackgroundSync.apply(); // schedules the Android background job
   ReminderNotifier.check(); // notifies about anything that is due
   runApp(const VehicleApp());
 }
@@ -67,8 +67,9 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   // Called when the app comes back to the foreground.
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-       if (state == AppLifecycleState.resumed) {
-      syncService.notifyDataChanged(); // the background job may have changed data
+    if (state == AppLifecycleState.resumed) {
+      syncService
+          .notifyDataChanged(); // the background job may have changed data
       ReminderNotifier.check();
       syncService.runSync();
     }
@@ -125,9 +126,8 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   Future<void> _syncNow() async {
     final result = await syncService.runSync();
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(result.message)),
-    );
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(result.message)));
   }
 
   Future<void> _deleteVehicle() async {

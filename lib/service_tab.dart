@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:uuid/uuid.dart';
 
 import 'attachments.dart';
@@ -89,10 +89,8 @@ class _ServiceTabState extends State<ServiceTab> {
     final result = await Navigator.push<ServiceEntry>(
       context,
       MaterialPageRoute(
-        builder: (context) => ServiceFormPage(
-          vehicleId: widget.vehicleId,
-          existing: existing,
-        ),
+        builder: (context) =>
+            ServiceFormPage(vehicleId: widget.vehicleId, existing: existing),
       ),
     );
 
@@ -224,7 +222,9 @@ class _ServiceFormPageState extends State<ServiceFormPage> {
     _date = e?.date ?? DateTime.now();
     _category = e?.category ?? 'service';
     final km = e?.odometer;
-    _initialOdometer = km == null ? '' : settings.displayDistance(km).toString();
+    _initialOdometer = km == null
+        ? ''
+        : settings.displayDistance(km).toString();
     _odometerController = TextEditingController(text: _initialOdometer);
     _typeController = TextEditingController(text: e?.serviceType);
     _costController = TextEditingController(text: e?.cost.toString());
@@ -365,8 +365,10 @@ class _ServiceFormPageState extends State<ServiceFormPage> {
       if (km == null && months == null) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('Enter a distance, a number of months, or both '
-                'for the reminder'),
+            content: Text(
+              'Enter a distance, a number of months, or both '
+              'for the reminder',
+            ),
           ),
         );
         return;
@@ -449,7 +451,8 @@ class _ServiceFormPageState extends State<ServiceFormPage> {
                 onTap: _pickDate,
               ),
               DropdownButtonFormField<String>(
-                value: _category,
+                key: ValueKey(_category),
+                initialValue: _category,
                 decoration: const InputDecoration(labelText: 'Category'),
                 items: [
                   for (final category in serviceCategories)
@@ -465,9 +468,8 @@ class _ServiceFormPageState extends State<ServiceFormPage> {
                 controller: _typeController,
                 decoration: const InputDecoration(labelText: 'Type of work'),
                 textCapitalization: TextCapitalization.sentences,
-                validator: (value) => (value == null || value.trim().isEmpty)
-                    ? 'Required'
-                    : null,
+                validator: (value) =>
+                    (value == null || value.trim().isEmpty) ? 'Required' : null,
               ),
               const SizedBox(height: 8),
               Wrap(
@@ -503,13 +505,16 @@ class _ServiceFormPageState extends State<ServiceFormPage> {
                   labelText: 'Cost${settings.currencyLabel}',
                   helperText: 'Enter 0 if there was no charge',
                 ),
-                keyboardType:
-                    const TextInputType.numberWithOptions(decimal: true),
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
                 validator: _requiredNumber,
               ),
               TextFormField(
                 controller: _notesController,
-                decoration: const InputDecoration(labelText: 'Notes (optional)'),
+                decoration: const InputDecoration(
+                  labelText: 'Notes (optional)',
+                ),
                 maxLines: 3,
               ),
               const SizedBox(height: 8),
