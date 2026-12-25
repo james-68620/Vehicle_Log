@@ -24,6 +24,22 @@ const List<CurrencyOption> currencyOptions = [
   CurrencyOption('No symbol', ''),
 ];
 
+// A country or region, with the units and currency it usually uses.
+class CountryOption {
+  final String code; // what gets saved
+  final String name;
+  final bool imperial;
+  final String currency;
+
+  const CountryOption(this.code, this.name, this.imperial, this.currency);
+}
+
+const List<CountryOption> countryOptions = [
+  CountryOption('uk', 'United Kingdom', true, '£'),
+  CountryOption('eu', 'Europe', false, '€'),
+  CountryOption('other', 'Other', false, ''),
+];
+
 // Holds the user's settings. Anything that listens to it is told when it
 // changes, so the screens can redraw themselves.
 class AppSettings extends ChangeNotifier {
@@ -32,6 +48,13 @@ class AppSettings extends ChangeNotifier {
 
   String _currency = '£';
   String get currency => _currency;
+
+  String _country = 'uk'; // the code of one of countryOptions
+  String get country => _country;
+
+  // True once the first start screens are finished.
+  bool _setupDone = false;
+  bool get setupDone => _setupDone;
 
   bool _notifications = false;
   bool get notifications => _notifications;
@@ -45,6 +68,8 @@ class AppSettings extends ChangeNotifier {
     final prefs = await SharedPreferences.getInstance();
     _imperial = prefs.getBool('imperial') ?? false;
     _currency = prefs.getString('currency') ?? '£';
+    _country = prefs.getString('country') ?? 'uk';
+    _setupDone = prefs.getBool('setup_done') ?? false;
     _notifications = prefs.getBool('notifications') ?? false;
     _attachmentsFullSync = prefs.getBool('attachments_full_sync') ?? false;
     notifyListeners();
@@ -69,6 +94,29 @@ class AppSettings extends ChangeNotifier {
     notifyListeners();
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString('currency', symbol);
+  }
+
+  // Changes the country only. Units and currency stay as they are.
+  Future<void> setCountry(String code) async {
+    _country = code;
+    notifyListeners();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('country', code);
+  }
+
+  // Changes the country and switches to its usual units and currency.
+  // Used by the first start screens.
+  Future<void> applyCountry(CountryOption option) async {
+    await setCountry(option.code);
+    await setImperial(option.imperial);
+    await setCurrency(option.currency);
+  }
+
+  Future<void> setSetupDone(bool value) async {
+    _setupDone = value;
+    notifyListeners();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('setup_done', value);
   }
 
   Future<void> setAttachmentsFullSync(bool value) async {

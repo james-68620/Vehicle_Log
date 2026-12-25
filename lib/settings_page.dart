@@ -4,13 +4,16 @@ import 'package:material_ui/material_ui.dart';
 
 import 'background_sync.dart';
 import 'csv_tools.dart';
+import 'preference_sections.dart';
 import 'reminder_notifier.dart';
 import 'settings.dart';
 import 'sync_config.dart';
 import 'sync_service.dart';
 
 class SettingsPage extends StatefulWidget {
-  const SettingsPage({super.key});
+  final bool syncOnly; // show just the sync part (first start screens)
+
+  const SettingsPage({super.key, this.syncOnly = false});
 
   @override
   State<SettingsPage> createState() => _SettingsPageState();
@@ -39,7 +42,7 @@ class _SettingsPageState extends State<SettingsPage> {
     final c = await SyncConfigStore.load();
     if (!mounted) return;
     setState(() {
-      _enabled = c.enabled;
+      _enabled = c.enabled || widget.syncOnly;
       _hostController.text = c.host;
       _shareController.text = c.share;
       _folderController.text = c.folder;
@@ -128,72 +131,6 @@ class _SettingsPageState extends State<SettingsPage> {
   String? _requiredWhenEnabled(String? value) {
     if (_enabled && (value == null || value.trim().isEmpty)) return 'Required';
     return null;
-  }
-
-  Widget _unitsSection(BuildContext context) {
-    return ListenableBuilder(
-      listenable: settings,
-      builder: (context, _) => Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text('Units', style: Theme.of(context).textTheme.titleMedium),
-          const SizedBox(height: 12),
-          SegmentedButton<bool>(
-            segments: const [
-              ButtonSegment(value: false, label: Text('Metric')),
-              ButtonSegment(value: true, label: Text('Imperial')),
-            ],
-            selected: {settings.imperial},
-            onSelectionChanged: (selection) =>
-                settings.setImperial(selection.first),
-          ),
-          const SizedBox(height: 12),
-          Text(
-            settings.imperial
-                ? 'Distances in miles, consumption in MPG (imperial gallons).'
-                : 'Distances in kilometres, consumption in L/100km.',
-          ),
-          const SizedBox(height: 8),
-          Text(
-            'Fuel is always entered in litres. Your data is stored in '
-            'kilometres, so switching units never changes what is saved.',
-            style: Theme.of(context).textTheme.bodySmall,
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _currencySection(BuildContext context) {
-    return ListenableBuilder(
-      listenable: settings,
-      builder: (context, _) => Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text('Currency', style: Theme.of(context).textTheme.titleMedium),
-          const SizedBox(height: 12),
-          DropdownButton<String>(
-            isExpanded: true,
-            value: settings.currency,
-            items: [
-              for (final option in currencyOptions)
-                DropdownMenuItem(
-                  value: option.symbol,
-                  child: Text(option.name),
-                ),
-            ],
-            onChanged: (value) {
-              if (value != null) settings.setCurrency(value);
-            },
-          ),
-          const SizedBox(height: 8),
-          Text(
-            'This only changes how amounts are shown. Nothing is converted.',
-            style: Theme.of(context).textTheme.bodySmall,
-          ),
-        ],
-      ),
-    );
   }
 
   Future<void> _onNotificationsToggled(bool value) async {
@@ -475,24 +412,30 @@ class _SettingsPageState extends State<SettingsPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Settings')),
+      appBar: AppBar(
+        title: Text(widget.syncOnly ? 'Connect to your server' : 'Settings'),
+      ),
       body: !_loaded
           ? const Center(child: CircularProgressIndicator())
           : ListView(
               padding: const EdgeInsets.all(16),
               children: [
-                _unitsSection(context),
-                const SizedBox(height: 24),
-                _currencySection(context),
-                const SizedBox(height: 24),
-                _dataSection(context),
-                const SizedBox(height: 24),
-                _receiptsSection(context),
-                if (Platform.isAndroid) ...[
+                if (!widget.syncOnly) ...[
+                  const CountrySection(),
                   const SizedBox(height: 24),
-                  _notificationsSection(context),
+                  const UnitsSection(),
+                  const SizedBox(height: 24),
+                  const CurrencySection(),
+                  const SizedBox(height: 24),
+                  _dataSection(context),
+                  const SizedBox(height: 24),
+                  _receiptsSection(context),
+                  if (Platform.isAndroid) ...[
+                    const SizedBox(height: 24),
+                    _notificationsSection(context),
+                  ],
+                  const Divider(height: 40),
                 ],
-                const Divider(height: 40),
                 _syncSection(context),
               ],
             ),

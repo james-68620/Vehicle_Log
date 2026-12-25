@@ -9,17 +9,34 @@ import 'service_tab.dart';
 import 'settings.dart';
 import 'settings_page.dart';
 import 'stats_tab.dart';
+import 'sync_config.dart';
 import 'sync_service.dart';
 import 'vehicle_tab.dart';
+import 'welcome_page.dart';
 
 Future<void> main() async {
   // Needed before using plugins (like shared_preferences) at startup.
   WidgetsFlutterBinding.ensureInitialized();
   await settings.load();
+  await _skipSetupIfInUse();
   syncService.start(); // runs in the background; doesn't delay startup
   BackgroundSync.apply(); // schedules the Android background job
   ReminderNotifier.check(); // notifies about anything that is due
   runApp(const VehicleApp());
+}
+
+// Anyone already using the app shouldn't see the first start screens after an
+// update, so mark them as done if there is a vehicle or a server set up.
+Future<void> _skipSetupIfInUse() async {
+  if (settings.setupDone) return;
+  try {
+    final vehicles = await AppDatabase.loadVehicles();
+    final inUse =
+        vehicles.isNotEmpty || (await SyncConfigStore.load()).isComplete;
+    if (inUse) await settings.setSetupDone(true);
+  } catch (e) {
+    debugPrint('Could not check for existing data: $e');
+  }
 }
 
 class VehicleApp extends StatelessWidget {
@@ -30,7 +47,12 @@ class VehicleApp extends StatelessWidget {
     return MaterialApp(
       title: 'Vehicle Log',
       theme: ThemeData(colorSchemeSeed: Colors.teal, useMaterial3: true),
-      home: const HomePage(),
+      // Swaps to the main page as soon as the start screens are finished.
+      home: ListenableBuilder(
+        listenable: settings,
+        builder: (context, _) =>
+            settings.setupDone ? const HomePage() : const WelcomePage(),
+      ),
     );
   }
 }

@@ -106,9 +106,11 @@ class _VehicleTabState extends State<VehicleTab> {
 
     final now = DateTime.now();
     // Compare as UTC dates so daylight-saving changes can't skew the count.
-    final days = DateTime.utc(date.year, date.month, date.day)
-        .difference(DateTime.utc(now.year, now.month, now.day))
-        .inDays;
+    final days = DateTime.utc(
+      date.year,
+      date.month,
+      date.day,
+    ).difference(DateTime.utc(now.year, now.month, now.day)).inDays;
     final count = days.abs() == 1 ? '1 day' : '${days.abs()} days';
 
     String status;
@@ -338,9 +340,8 @@ class _VehicleFormPageState extends State<VehicleFormPage> {
                   helperText: 'Shown in the title bar, e.g. "Family car"',
                 ),
                 textCapitalization: TextCapitalization.words,
-                validator: (value) => (value == null || value.trim().isEmpty)
-                    ? 'Required'
-                    : null,
+                validator: (value) =>
+                    (value == null || value.trim().isEmpty) ? 'Required' : null,
               ),
               TextFormField(
                 controller: _regController,
