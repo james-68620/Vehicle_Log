@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'database.dart';
 import 'models.dart';
 import 'settings.dart';
+import 'form_helpers.dart';
 
 // Quick-pick suggestions for the reminder's service type.
 const List<String> _reminderSuggestions = [
@@ -220,7 +221,6 @@ class _RemindersSectionState extends State<RemindersSection> {
       builder: (context, _) => Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Divider(),
           ListTile(
             title: Text(
               'Service reminders',
@@ -326,24 +326,7 @@ class _ReminderFormPageState extends State<ReminderFormPage> {
   }
 
   Future<void> _delete() async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Delete this reminder?'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancel'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Delete'),
-          ),
-        ],
-      ),
-    );
-    if (confirmed != true) return;
-
+    if (!await confirmDelete(context, 'Delete this reminder?')) return;
     await AppDatabase.deleteReminder(widget.existing!.id);
     if (!mounted) return;
     Navigator.pop(context);

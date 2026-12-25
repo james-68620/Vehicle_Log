@@ -264,6 +264,8 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
           bottom: _vehicle == null
               ? null
               : const TabBar(
+                  isScrollable: true,
+                  tabAlignment: TabAlignment.center,
                   tabs: [
                     Tab(text: 'Details'),
                     Tab(text: 'Fuel'),

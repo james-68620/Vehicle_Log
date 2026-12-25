@@ -221,11 +221,11 @@ class _SettingsPageState extends State<SettingsPage> {
           Text('Notifications', style: Theme.of(context).textTheme.titleMedium),
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
-            title: const Text('Remind me about MOT and services'),
+            title: const Text('Remind me when something is due'),
             subtitle: const Text(
-              'Checks in the background and notifies you when an MOT or '
-              'service is due soon or overdue. Nothing is sent between '
-              '21:00 and 08:00.',
+              'Checks in the background and notifies you when an MOT, tax, '
+              'insurance renewal or service is due soon or overdue. Nothing '
+              'is sent between 21:00 and 08:00.',
             ),
             value: settings.notifications,
             onChanged: _onNotificationsToggled,

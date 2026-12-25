@@ -1,9 +1,16 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import 'database.dart';
+import 'form_helpers.dart';
 import 'models.dart';
 import 'reminders.dart';
 import 'settings.dart';
+
+// The official page for checking your own vehicle is insured (UK).
+final Uri _insuranceCheckUrl = Uri.parse(
+  'https://checkyourvehicle.org.uk/checkyourvehicle',
+);
 
 // The "Details" tab: shows everything we know about one vehicle.
 class VehicleTab extends StatefulWidget {
@@ -40,6 +47,45 @@ class _VehicleTabState extends State<VehicleTab> {
     return stored > latest ? stored : latest;
   }
 
+  // Opens the insurance check page in the web browser.
+  Future<void> _openInsuranceCheck() async {
+    var opened = false;
+    try {
+      opened = await launchUrl(
+        _insuranceCheckUrl,
+        mode: LaunchMode.externalApplication,
+      );
+    } catch (_) {
+      // Handled below, the same as "not opened".
+    }
+    if (opened || !mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('Could not open $_insuranceCheckUrl')),
+    );
+  }
+
+  // One titled card. Leave the title out if the content has its own.
+  Widget _card(BuildContext context, {String? title, required Widget child}) {
+    return Card(
+      margin: const EdgeInsets.fromLTRB(12, 12, 12, 0),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (title != null)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+              child: Text(
+                title,
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+            ),
+          child,
+        ],
+      ),
+    );
+  }
+
   Widget _row(IconData icon, String label, String? value) {
     return ListTile(
       leading: Icon(icon),
@@ -53,35 +99,34 @@ class _VehicleTabState extends State<VehicleTab> {
     BuildContext context,
     IconData icon,
     String label,
-    DateTime? date,
-  ) {
+    DateTime? date, {
+    String pastWord = 'Expired', // e.g. "Expired 3 days ago"
+  }) {
     if (date == null) return _row(icon, label, null);
 
     final now = DateTime.now();
-    final today = DateTime(now.year, now.month, now.day);
-    final due = DateTime(date.year, date.month, date.day);
-    final days = DateTime.utc(
-      due.year,
-      due.month,
-      due.day,
-    ).difference(DateTime.utc(today.year, today.month, today.day)).inDays;
+    // Compare as UTC dates so daylight-saving changes can't skew the count.
+    final days = DateTime.utc(date.year, date.month, date.day)
+        .difference(DateTime.utc(now.year, now.month, now.day))
+        .inDays;
+    final count = days.abs() == 1 ? '1 day' : '${days.abs()} days';
 
     String status;
     Color? colour;
     if (days < 0) {
-      status = 'Expired ${-days} days ago';
+      status = '$pastWord $count ago';
       colour = Theme.of(context).colorScheme.error;
     } else if (days == 0) {
       status = 'Due today';
       colour = Colors.orange;
     } else {
-      status = 'Due in $days days';
+      status = 'Due in $count';
       if (days <= 30) colour = Colors.orange;
     }
 
     return ListTile(
       leading: Icon(icon),
-      title: Text(due.toIso8601String().split('T').first),
+      title: Text(date.toIso8601String().split('T').first),
       subtitle: Text(
         '$label  •  $status',
         style: colour == null ? null : TextStyle(color: colour),
@@ -99,23 +144,69 @@ class _VehicleTabState extends State<VehicleTab> {
       listenable: settings,
       builder: (context, _) => ListView(
         children: [
-          _row(Icons.pin, 'Registration', v.regNumber),
-          _row(Icons.directions_car, 'Make', v.make),
-          _row(Icons.directions_car_outlined, 'Model', v.model),
-          _row(Icons.calendar_month, 'Year', v.year?.toString()),
-          _row(
-            Icons.local_gas_station,
-            'Fuel tank capacity',
-            v.tankCapacity == null ? null : '${v.tankCapacity} L',
+          _card(
+            context,
+            title: 'Vehicle',
+            child: Column(
+              children: [
+                _row(Icons.pin, 'Registration', v.regNumber),
+                _row(Icons.directions_car, 'Make', v.make),
+                _row(Icons.directions_car_outlined, 'Model', v.model),
+                _row(Icons.calendar_month, 'Year', v.year?.toString()),
+                _row(
+                  Icons.local_gas_station,
+                  'Fuel tank capacity',
+                  v.tankCapacity == null ? null : '${v.tankCapacity} L',
+                ),
+                _row(
+                  Icons.speed,
+                  'Current mileage',
+                  mileage == null ? null : settings.formatDistance(mileage),
+                ),
+              ],
+            ),
           ),
-          _row(
-            Icons.speed,
-            'Current mileage',
-            mileage == null ? null : settings.formatDistance(mileage),
+          _card(
+            context,
+            title: 'MOT and tax',
+            child: Column(
+              children: [
+                _dueRow(context, Icons.event, 'MOT date', v.motDate),
+                _dueRow(context, Icons.receipt_long, 'Tax due', v.taxDate),
+              ],
+            ),
           ),
-          _dueRow(context, Icons.event, 'MOT date', v.motDate),
-          _dueRow(context, Icons.receipt_long, 'Tax due', v.taxDate),
-          RemindersSection(vehicle: v, currentMileage: mileage),
+          _card(
+            context,
+            title: 'Insurance',
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _dueRow(
+                  context,
+                  Icons.shield_outlined,
+                  'Renewal date',
+                  v.insuranceDate,
+                  pastWord: 'Passed',
+                ),
+                _row(Icons.business, 'Insurer', v.insurer),
+                if (v.policyNumber != null)
+                  _row(Icons.tag, 'Policy number', v.policyNumber),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+                  child: OutlinedButton.icon(
+                    onPressed: _openInsuranceCheck,
+                    icon: const Icon(Icons.open_in_new),
+                    label: const Text('Check insurance'),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          _card(
+            context,
+            child: RemindersSection(vehicle: v, currentMileage: mileage),
+          ),
           Padding(
             padding: const EdgeInsets.all(16),
             child: FilledButton.icon(
@@ -149,9 +240,12 @@ class _VehicleFormPageState extends State<VehicleFormPage> {
   late final TextEditingController _yearController;
   late final TextEditingController _tankController;
   late final TextEditingController _mileageController;
+  late final TextEditingController _insurerController;
+  late final TextEditingController _policyController;
   late final String _initialMileage;
   DateTime? _motDate;
   DateTime? _taxDate;
+  DateTime? _insuranceDate;
 
   @override
   void initState() {
@@ -169,8 +263,11 @@ class _VehicleFormPageState extends State<VehicleFormPage> {
     _yearController = TextEditingController(text: v?.year?.toString());
     _tankController = TextEditingController(text: v?.tankCapacity?.toString());
     _mileageController = TextEditingController(text: _initialMileage);
+    _insurerController = TextEditingController(text: v?.insurer);
+    _policyController = TextEditingController(text: v?.policyNumber);
     _motDate = v?.motDate;
     _taxDate = v?.taxDate;
+    _insuranceDate = v?.insuranceDate;
   }
 
   @override
@@ -182,33 +279,9 @@ class _VehicleFormPageState extends State<VehicleFormPage> {
     _yearController.dispose();
     _tankController.dispose();
     _mileageController.dispose();
+    _insurerController.dispose();
+    _policyController.dispose();
     super.dispose();
-  }
-
-  Future<void> _pickMotDate() async {
-    final now = DateTime.now();
-    final picked = await showDatePicker(
-      context: context,
-      initialDate: _motDate ?? now,
-      firstDate: DateTime(2000),
-      lastDate: DateTime(now.year + 5, 12, 31),
-    );
-    if (picked != null) {
-      setState(() => _motDate = picked);
-    }
-  }
-
-  Future<void> _pickTaxDate() async {
-    final now = DateTime.now();
-    final picked = await showDatePicker(
-      context: context,
-      initialDate: _taxDate ?? now,
-      firstDate: DateTime(2000),
-      lastDate: DateTime(now.year + 5, 12, 31),
-    );
-    if (picked != null) {
-      setState(() => _taxDate = picked);
-    }
   }
 
   // Returns the trimmed text, or null if the box is empty.
@@ -219,15 +292,11 @@ class _VehicleFormPageState extends State<VehicleFormPage> {
 
   // The mileage in km, ready to store (null if left blank). If the text
   // wasn't changed when editing, keep the original value.
-  int? _mileageKm() {
-    final text = _mileageController.text.trim();
-    if (text.isEmpty) return null;
-    final existing = widget.existing;
-    if (existing?.mileage != null && text == _initialMileage) {
-      return existing!.mileage;
-    }
-    return settings.distanceFromDisplay(int.parse(text));
-  }
+  int? _mileageKm() => odometerToKm(
+    text: _mileageController.text,
+    initialText: _initialMileage,
+    original: widget.existing?.mileage,
+  );
 
   void _save() {
     if (!_formKey.currentState!.validate()) return;
@@ -243,6 +312,9 @@ class _VehicleFormPageState extends State<VehicleFormPage> {
       mileage: _mileageKm(),
       motDate: _motDate,
       taxDate: _taxDate,
+      insuranceDate: _insuranceDate,
+      insurer: _textOrNull(_insurerController),
+      policyNumber: _textOrNull(_policyController),
     );
     Navigator.pop(context, vehicle); // send the vehicle back
   }
@@ -266,8 +338,9 @@ class _VehicleFormPageState extends State<VehicleFormPage> {
                   helperText: 'Shown in the title bar, e.g. "Family car"',
                 ),
                 textCapitalization: TextCapitalization.words,
-                validator: (value) =>
-                    (value == null || value.trim().isEmpty) ? 'Required' : null,
+                validator: (value) => (value == null || value.trim().isEmpty)
+                    ? 'Required'
+                    : null,
               ),
               TextFormField(
                 controller: _regController,
@@ -336,39 +409,36 @@ class _VehicleFormPageState extends State<VehicleFormPage> {
                   return null;
                 },
               ),
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                title: const Text('MOT date (optional)'),
-                subtitle: Text(
-                  _motDate == null
-                      ? 'Not set'
-                      : _motDate!.toIso8601String().split('T').first,
-                ),
-                trailing: _motDate == null
-                    ? const Icon(Icons.calendar_today)
-                    : IconButton(
-                        icon: const Icon(Icons.clear),
-                        tooltip: 'Clear date',
-                        onPressed: () => setState(() => _motDate = null),
-                      ),
-                onTap: _pickMotDate,
+              DateField(
+                label: 'MOT date (optional)',
+                value: _motDate,
+                onChanged: (date) => setState(() => _motDate = date),
               ),
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                title: const Text('Tax due date (optional)'),
-                subtitle: Text(
-                  _taxDate == null
-                      ? 'Not set'
-                      : _taxDate!.toIso8601String().split('T').first,
+              DateField(
+                label: 'Tax due date (optional)',
+                value: _taxDate,
+                onChanged: (date) => setState(() => _taxDate = date),
+              ),
+              DateField(
+                label: 'Insurance renewal date (optional)',
+                value: _insuranceDate,
+                onChanged: (date) => setState(() => _insuranceDate = date),
+              ),
+              TextFormField(
+                controller: _insurerController,
+                decoration: const InputDecoration(
+                  labelText: 'Insurer (optional)',
                 ),
-                trailing: _taxDate == null
-                    ? const Icon(Icons.calendar_today)
-                    : IconButton(
-                        icon: const Icon(Icons.clear),
-                        tooltip: 'Clear date',
-                        onPressed: () => setState(() => _taxDate = null),
-                      ),
-                onTap: _pickTaxDate,
+                textCapitalization: TextCapitalization.words,
+              ),
+              TextFormField(
+                controller: _policyController,
+                decoration: const InputDecoration(
+                  labelText: 'Policy number (optional)',
+                  helperText: 'Saved and synced as plain text',
+                ),
+                autocorrect: false,
+                enableSuggestions: false,
               ),
               const SizedBox(height: 24),
               FilledButton(onPressed: _save, child: const Text('Save')),

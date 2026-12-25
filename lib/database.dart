@@ -28,7 +28,7 @@ class AppDatabase {
 
     _db = await openDatabase(
       path,
-      version: 10,
+      version: 11,
       // Runs only when the database is first created.
       onCreate: (db, version) async {
         await _createAttachmentTable(db);
@@ -44,6 +44,9 @@ class AppDatabase {
             mileage INTEGER,
             mot_date TEXT,
             tax_date TEXT,
+            insurance_date TEXT,
+            insurer TEXT,
+            policy_number TEXT,
             updated_at TEXT NOT NULL,
             deleted INTEGER NOT NULL DEFAULT 0
           )
@@ -152,6 +155,16 @@ class AppDatabase {
           final hasTax = columns.any((c) => c['name'] == 'tax_date');
           if (!hasTax) {
             await db.execute('ALTER TABLE vehicles ADD COLUMN tax_date TEXT');
+          }
+        }
+        if (oldVersion < 11) {
+          // Insurance details.
+          final columns = await db.rawQuery('PRAGMA table_info(vehicles)');
+          final existing = columns.map((c) => c['name']).toSet();
+          for (final name in ['insurance_date', 'insurer', 'policy_number']) {
+            if (!existing.contains(name)) {
+              await db.execute('ALTER TABLE vehicles ADD COLUMN $name TEXT');
+            }
           }
         }
       },

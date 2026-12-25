@@ -5,6 +5,7 @@ import 'attachments.dart';
 import 'database.dart';
 import 'models.dart';
 import 'settings.dart';
+import 'form_helpers.dart';
 
 // The "Fuel" tab: a list of fill-ups for one vehicle.
 class FuelTab extends StatefulWidget {
@@ -193,26 +194,11 @@ class _FuelFormPageState extends State<FuelFormPage> {
 
   // The odometer in km, ready to store. If the text wasn't changed when
   // editing, keep the original value so unit rounding can't alter it.
-  int _odometerKm() {
-    final text = _odometerController.text.trim();
-    final existing = widget.existing;
-    if (existing != null && text == _initialOdometer) {
-      return existing.odometer;
-    }
-    return settings.distanceFromDisplay(int.parse(text));
-  }
-
-  Future<void> _pickDate() async {
-    final picked = await showDatePicker(
-      context: context,
-      initialDate: _date,
-      firstDate: DateTime(2000),
-      lastDate: DateTime.now(),
-    );
-    if (picked != null) {
-      setState(() => _date = picked);
-    }
-  }
+  int _odometerKm() => odometerToKm(
+    text: _odometerController.text,
+    initialText: _initialOdometer,
+    original: widget.existing?.odometer,
+  )!;
 
   void _save() {
     if (!_formKey.currentState!.validate()) return;
@@ -231,33 +217,10 @@ class _FuelFormPageState extends State<FuelFormPage> {
   }
 
   Future<void> _delete() async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Delete this fill-up?'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancel'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Delete'),
-          ),
-        ],
-      ),
-    );
-    if (confirmed != true) return;
-
+    if (!await confirmDelete(context, 'Delete this fill-up?')) return;
     await AppDatabase.deleteEntry(widget.existing!.id);
     if (!mounted) return;
     Navigator.pop(context);
-  }
-
-  String? _requiredNumber(String? value) {
-    if (value == null || value.trim().isEmpty) return 'Required';
-    if (double.tryParse(value) == null) return 'Enter a number';
-    return null;
   }
 
   @override
@@ -283,12 +246,12 @@ class _FuelFormPageState extends State<FuelFormPage> {
           key: _formKey,
           child: ListView(
             children: [
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                title: const Text('Date'),
-                subtitle: Text(_date.toIso8601String().split('T').first),
-                trailing: const Icon(Icons.calendar_today),
-                onTap: _pickDate,
+              DateField(
+                label: 'Date',
+                value: _date,
+                clearable: false,
+                lastDate: DateTime.now(),
+                onChanged: (date) => setState(() => _date = date ?? _date),
               ),
               TextFormField(
                 controller: _odometerController,
@@ -297,7 +260,7 @@ class _FuelFormPageState extends State<FuelFormPage> {
                 ),
                 keyboardType: TextInputType.number,
                 validator: (value) {
-                  final error = _requiredNumber(value);
+                  final error = requiredNumber(value);
                   if (error != null) return error;
                   if (int.tryParse(value!.trim()) == null) {
                     return 'Whole numbers only';
@@ -320,7 +283,7 @@ class _FuelFormPageState extends State<FuelFormPage> {
                   decimal: true,
                 ),
                 validator: (value) {
-                  final error = _requiredNumber(value);
+                  final error = requiredNumber(value);
                   if (error != null) return error;
                   final litres = double.parse(value!);
                   // Allow a little tolerance over the stated capacity.
@@ -338,7 +301,7 @@ class _FuelFormPageState extends State<FuelFormPage> {
                 keyboardType: const TextInputType.numberWithOptions(
                   decimal: true,
                 ),
-                validator: _requiredNumber,
+                validator: requiredNumber,
               ),
               CheckboxListTile(
                 contentPadding: EdgeInsets.zero,
@@ -347,7 +310,6 @@ class _FuelFormPageState extends State<FuelFormPage> {
                 value: _fullTank,
                 onChanged: (value) => setState(() => _fullTank = value ?? true),
               ),
-              const SizedBox(height: 16),
               const SizedBox(height: 8),
               AttachmentsSection(parentType: 'fuel', parentId: _entryId),
               const SizedBox(height: 16),

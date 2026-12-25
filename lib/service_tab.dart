@@ -5,6 +5,7 @@ import 'attachments.dart';
 import 'database.dart';
 import 'models.dart';
 import 'settings.dart';
+import 'form_helpers.dart';
 
 // Quick-pick suggestions for the service type field.
 const List<String> _commonServices = [
@@ -249,15 +250,11 @@ class _ServiceFormPageState extends State<ServiceFormPage> {
   // The odometer in km, ready to store (null if left blank). If the text
   // wasn't changed when editing, keep the original value so unit rounding
   // can't alter it.
-  int? _odometerKm() {
-    final text = _odometerController.text.trim();
-    if (text.isEmpty) return null;
-    final existing = widget.existing;
-    if (existing != null && text == _initialOdometer) {
-      return existing.odometer;
-    }
-    return settings.distanceFromDisplay(int.parse(text));
-  }
+  int? _odometerKm() => odometerToKm(
+    text: _odometerController.text,
+    initialText: _initialOdometer,
+    original: widget.existing?.odometer,
+  );
 
   // The reminder distance in km (null if left blank).
   int? _reminderKm() {
@@ -321,18 +318,6 @@ class _ServiceFormPageState extends State<ServiceFormPage> {
     );
   }
 
-  Future<void> _pickDate() async {
-    final picked = await showDatePicker(
-      context: context,
-      initialDate: _date,
-      firstDate: DateTime(2000),
-      lastDate: DateTime.now(),
-    );
-    if (picked != null) {
-      setState(() => _date = picked);
-    }
-  }
-
   Future<void> _save() async {
     if (!_formKey.currentState!.validate()) return;
 
@@ -392,33 +377,10 @@ class _ServiceFormPageState extends State<ServiceFormPage> {
   }
 
   Future<void> _delete() async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Delete this entry?'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancel'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Delete'),
-          ),
-        ],
-      ),
-    );
-    if (confirmed != true) return;
-
+    if (!await confirmDelete(context, 'Delete this entry?')) return;
     await AppDatabase.deleteService(widget.existing!.id);
     if (!mounted) return;
     Navigator.pop(context);
-  }
-
-  String? _requiredNumber(String? value) {
-    if (value == null || value.trim().isEmpty) return 'Required';
-    if (double.tryParse(value) == null) return 'Enter a number';
-    return null;
   }
 
   @override
@@ -443,12 +405,12 @@ class _ServiceFormPageState extends State<ServiceFormPage> {
           key: _formKey,
           child: ListView(
             children: [
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                title: const Text('Date'),
-                subtitle: Text(_date.toIso8601String().split('T').first),
-                trailing: const Icon(Icons.calendar_today),
-                onTap: _pickDate,
+              DateField(
+                label: 'Date',
+                value: _date,
+                clearable: false,
+                lastDate: DateTime.now(),
+                onChanged: (date) => setState(() => _date = date ?? _date),
               ),
               DropdownButtonFormField<String>(
                 key: ValueKey(_category),
@@ -508,7 +470,7 @@ class _ServiceFormPageState extends State<ServiceFormPage> {
                 keyboardType: const TextInputType.numberWithOptions(
                   decimal: true,
                 ),
-                validator: _requiredNumber,
+                validator: requiredNumber,
               ),
               TextFormField(
                 controller: _notesController,

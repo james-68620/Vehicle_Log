@@ -11,6 +11,7 @@ import 'settings.dart';
 
 const int _motSoonDays = 30; // warn this many days before the MOT runs out
 const int _taxSoonDays = 30; // warn this many days before the tax is due
+const int _insuranceSoonDays = 30; // warn this many days before renewal
 const int _repeatDays = 7; // remind again after this long if still unresolved
 
 // Works out what is due and shows Android notifications for it.
@@ -23,7 +24,7 @@ class ReminderNotifier {
     android: AndroidNotificationDetails(
       'reminders',
       'Reminders',
-      channelDescription: 'MOT and service reminders',
+      channelDescription: 'MOT, tax, insurance and service reminders',
       importance: Importance.defaultImportance,
       priority: Priority.defaultPriority,
     ),
@@ -77,8 +78,36 @@ class ReminderNotifier {
       final today = DateTime.utc(now.year, now.month, now.day);
       final vehicles = await AppDatabase.loadVehicles();
       for (final vehicle in vehicles) {
-        await _checkMot(prefs, vehicle, today);
-        await _checkTax(prefs, vehicle, today);
+        await _checkDueDate(
+          prefs,
+          vehicle,
+          today,
+          keyPrefix: 'mot',
+          label: 'MOT',
+          noun: 'MOT',
+          date: vehicle.motDate,
+          soonDays: _motSoonDays,
+        );
+        await _checkDueDate(
+          prefs,
+          vehicle,
+          today,
+          keyPrefix: 'tax',
+          label: 'Tax',
+          noun: 'vehicle tax',
+          date: vehicle.taxDate,
+          soonDays: _taxSoonDays,
+        );
+        await _checkDueDate(
+          prefs,
+          vehicle,
+          today,
+          keyPrefix: 'insurance',
+          label: 'Insurance renewal',
+          noun: 'insurance renewal',
+          date: vehicle.insuranceDate,
+          soonDays: _insuranceSoonDays,
+        );
         await _checkServices(prefs, vehicle);
       }
     } catch (e) {
@@ -86,19 +115,24 @@ class ReminderNotifier {
     }
   }
 
-  static Future<void> _checkMot(
+  // Notifies about a date that is coming up or has passed (MOT, tax...).
+  static Future<void> _checkDueDate(
     SharedPreferences prefs,
     Vehicle vehicle,
-    DateTime today,
-  ) async {
-    final key = 'mot-${vehicle.id}';
-    final mot = vehicle.motDate;
-    if (mot == null) {
+    DateTime today, {
+    required String keyPrefix, // keeps the saved "already told you" record
+    required String label, // used in titles, e.g. "MOT"
+    required String noun, // used in sentences, e.g. "vehicle tax"
+    required DateTime? date,
+    required int soonDays,
+  }) async {
+    final key = '$keyPrefix-${vehicle.id}';
+    if (date == null) {
       await prefs.remove(_prefKey(key));
       return;
     }
 
-    final due = DateTime.utc(mot.year, mot.month, mot.day);
+    final due = DateTime.utc(date.year, date.month, date.day);
     final days = due.difference(today).inDays;
 
     if (days < 0) {
@@ -106,73 +140,32 @@ class ReminderNotifier {
         prefs,
         key,
         ReminderStatus.overdue,
-        'MOT expired: ${vehicle.name}',
-        'The MOT ran out ${-days} days ago.',
+        '$label overdue: ${vehicle.name}',
+        'The $noun was due ${_dayCount(-days)} ago.',
       );
     } else if (days == 0) {
       await _notifyIfNeeded(
         prefs,
         key,
         ReminderStatus.overdue,
-        'MOT due today: ${vehicle.name}',
-        'The MOT runs out today.',
+        '$label due today: ${vehicle.name}',
+        'The $noun is due today.',
       );
-    } else if (days <= _motSoonDays) {
+    } else if (days <= soonDays) {
       await _notifyIfNeeded(
         prefs,
         key,
         ReminderStatus.soon,
-        'MOT due soon: ${vehicle.name}',
-        'The MOT runs out in $days days.',
+        '$label due soon: ${vehicle.name}',
+        'The $noun is due in ${_dayCount(days)}.',
       );
     } else {
       await prefs.remove(_prefKey(key)); // all fine again
     }
   }
 
-  static Future<void> _checkTax(
-    SharedPreferences prefs,
-    Vehicle vehicle,
-    DateTime today,
-  ) async {
-    final key = 'tax-${vehicle.id}';
-    final tax = vehicle.taxDate;
-    if (tax == null) {
-      await prefs.remove(_prefKey(key));
-      return;
-    }
-
-    final due = DateTime.utc(tax.year, tax.month, tax.day);
-    final days = due.difference(today).inDays;
-
-    if (days < 0) {
-      await _notifyIfNeeded(
-        prefs,
-        key,
-        ReminderStatus.overdue,
-        'Tax overdue: ${vehicle.name}',
-        'The vehicle tax was due ${-days} days ago.',
-      );
-    } else if (days == 0) {
-      await _notifyIfNeeded(
-        prefs,
-        key,
-        ReminderStatus.overdue,
-        'Tax due today: ${vehicle.name}',
-        'The vehicle tax is due today.',
-      );
-    } else if (days <= _taxSoonDays) {
-      await _notifyIfNeeded(
-        prefs,
-        key,
-        ReminderStatus.soon,
-        'Tax due soon: ${vehicle.name}',
-        'The vehicle tax is due in $days days.',
-      );
-    } else {
-      await prefs.remove(_prefKey(key)); // all fine again
-    }
-  }
+  // "1 day" or "5 days".
+  static String _dayCount(int n) => n == 1 ? '1 day' : '$n days';
 
   static Future<void> _checkServices(
     SharedPreferences prefs,

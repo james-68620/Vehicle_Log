@@ -11,6 +11,9 @@ class Vehicle {
   final int? mileage; // km
   final DateTime? motDate;
   final DateTime? taxDate; // when the vehicle tax is next due
+  final DateTime? insuranceDate; // when the insurance is next due for renewal
+  final String? insurer;
+  final String? policyNumber;
   final DateTime updatedAt;
   final bool deleted;
 
@@ -25,6 +28,9 @@ class Vehicle {
     this.mileage,
     this.motDate,
     this.taxDate,
+    this.insuranceDate,
+    this.insurer,
+    this.policyNumber,
     DateTime? updatedAt,
     this.deleted = false,
   }) : id = id ?? const Uuid().v4(),
@@ -41,6 +47,9 @@ class Vehicle {
     'mileage': mileage,
     'mot_date': motDate?.toIso8601String(),
     'tax_date': taxDate?.toIso8601String(),
+    'insurance_date': insuranceDate?.toIso8601String(),
+    'insurer': insurer,
+    'policy_number': policyNumber,
     'updated_at': updatedAt.toIso8601String(),
     'deleted': deleted ? 1 : 0,
   };
@@ -60,6 +69,11 @@ class Vehicle {
     taxDate: map['tax_date'] == null
         ? null
         : DateTime.parse(map['tax_date'] as String),
+    insuranceDate: map['insurance_date'] == null
+        ? null
+        : DateTime.parse(map['insurance_date'] as String),
+    insurer: map['insurer'] as String?,
+    policyNumber: map['policy_number'] as String?,
     updatedAt: DateTime.parse(map['updated_at'] as String),
     deleted: (map['deleted'] as int) == 1,
   );
