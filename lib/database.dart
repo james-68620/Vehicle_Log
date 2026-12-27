@@ -28,7 +28,7 @@ class AppDatabase {
 
     _db = await openDatabase(
       path,
-      version: 11,
+      version: 12,
       // Runs only when the database is first created.
       onCreate: (db, version) async {
         await _createAttachmentTable(db);
@@ -47,6 +47,13 @@ class AppDatabase {
             insurance_date TEXT,
             insurer TEXT,
             policy_number TEXT,
+            vin TEXT,
+            engine_code TEXT,
+            engine_oil TEXT,
+            gearbox_oil TEXT,
+            coolant TEXT,
+            drive_type TEXT,
+            engine_cc INTEGER,
             updated_at TEXT NOT NULL,
             deleted INTEGER NOT NULL DEFAULT 0
           )
@@ -155,6 +162,27 @@ class AppDatabase {
           final hasTax = columns.any((c) => c['name'] == 'tax_date');
           if (!hasTax) {
             await db.execute('ALTER TABLE vehicles ADD COLUMN tax_date TEXT');
+          }
+        }
+        if (oldVersion < 12) {
+          // Advanced vehicle details.
+          const added = {
+            'vin': 'TEXT',
+            'engine_code': 'TEXT',
+            'engine_oil': 'TEXT',
+            'gearbox_oil': 'TEXT',
+            'coolant': 'TEXT',
+            'drive_type': 'TEXT',
+            'engine_cc': 'INTEGER',
+          };
+          final columns = await db.rawQuery('PRAGMA table_info(vehicles)');
+          final existing = columns.map((c) => c['name']).toSet();
+          for (final column in added.entries) {
+            if (!existing.contains(column.key)) {
+              await db.execute(
+                'ALTER TABLE vehicles ADD COLUMN ${column.key} ${column.value}',
+              );
+            }
           }
         }
         if (oldVersion < 11) {

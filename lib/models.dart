@@ -14,6 +14,14 @@ class Vehicle {
   final DateTime? insuranceDate; // when the insurance is next due for renewal
   final String? insurer;
   final String? policyNumber;
+  // Advanced details
+  final String? vin;
+  final String? engineCode;
+  final int? engineCc; // engine size in cc
+  final String? engineOil; // type, e.g. "5W-30"
+  final String? gearboxOil;
+  final String? coolant;
+  final String? driveType; // one of driveTypeLabels
   final DateTime updatedAt;
   final bool deleted;
 
@@ -31,6 +39,13 @@ class Vehicle {
     this.insuranceDate,
     this.insurer,
     this.policyNumber,
+    this.vin,
+    this.engineCode,
+    this.engineCc,
+    this.engineOil,
+    this.gearboxOil,
+    this.coolant,
+    this.driveType,
     DateTime? updatedAt,
     this.deleted = false,
   }) : id = id ?? const Uuid().v4(),
@@ -50,6 +65,13 @@ class Vehicle {
     'insurance_date': insuranceDate?.toIso8601String(),
     'insurer': insurer,
     'policy_number': policyNumber,
+    'vin': vin,
+    'engine_code': engineCode,
+    'engine_oil': engineOil,
+    'gearbox_oil': gearboxOil,
+    'coolant': coolant,
+    'drive_type': driveType,
+    'engine_cc': engineCc,
     'updated_at': updatedAt.toIso8601String(),
     'deleted': deleted ? 1 : 0,
   };
@@ -74,10 +96,25 @@ class Vehicle {
         : DateTime.parse(map['insurance_date'] as String),
     insurer: map['insurer'] as String?,
     policyNumber: map['policy_number'] as String?,
+    vin: map['vin'] as String?,
+    engineCode: map['engine_code'] as String?,
+    engineOil: map['engine_oil'] as String?,
+    gearboxOil: map['gearbox_oil'] as String?,
+    coolant: map['coolant'] as String?,
+    driveType: map['drive_type'] as String?,
+    engineCc: map['engine_cc'] as int?,
     updatedAt: DateTime.parse(map['updated_at'] as String),
     deleted: (map['deleted'] as int) == 1,
   );
 }
+
+// Which wheels are driven: what is saved -> what is shown.
+const Map<String, String> driveTypeLabels = {
+  'fwd': 'Front-wheel drive (FWD)',
+  'rwd': 'Rear-wheel drive (RWD)',
+  'awd': 'All-wheel drive (AWD)',
+  '4x4': 'Four-wheel drive (4x4)',
+};
 
 // One fill-up.
 class FuelEntry {
