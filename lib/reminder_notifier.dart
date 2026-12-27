@@ -85,7 +85,7 @@ class ReminderNotifier {
           keyPrefix: 'mot',
           label: 'MOT',
           noun: 'MOT',
-          date: vehicle.motDate,
+          date: settings.isUk ? vehicle.motDate : null, // UK only
           soonDays: _motSoonDays,
         );
         await _checkDueDate(
@@ -95,7 +95,7 @@ class ReminderNotifier {
           keyPrefix: 'tax',
           label: 'Tax',
           noun: 'vehicle tax',
-          date: vehicle.taxDate,
+          date: settings.isUk ? vehicle.taxDate : null, // UK only
           soonDays: _taxSoonDays,
         );
         await _checkDueDate(

@@ -142,7 +142,7 @@ class _VehicleTabState extends State<VehicleTab> {
     final v = widget.vehicle;
     final mileage = _currentMileage;
 
-    // Redraws when the units setting changes.
+    // Redraws when the units or country setting changes.
     return ListenableBuilder(
       listenable: settings,
       builder: (context, _) => ListView(
@@ -169,16 +169,17 @@ class _VehicleTabState extends State<VehicleTab> {
               ],
             ),
           ),
-          _card(
-            context,
-            title: 'MOT and tax',
-            child: Column(
-              children: [
-                _dueRow(context, Icons.event, 'MOT expires', v.motDate),
-                _dueRow(context, Icons.receipt_long, 'Tax due', v.taxDate),
-              ],
+          if (settings.isUk)
+            _card(
+              context,
+              title: 'MOT and tax',
+              child: Column(
+                children: [
+                  _dueRow(context, Icons.event, 'MOT expires', v.motDate),
+                  _dueRow(context, Icons.receipt_long, 'Tax due', v.taxDate),
+                ],
+              ),
             ),
-          ),
           _card(
             context,
             title: 'Insurance',
@@ -195,14 +196,15 @@ class _VehicleTabState extends State<VehicleTab> {
                 _row(Icons.business, 'Insurer', v.insurer),
                 if (v.policyNumber != null)
                   _row(Icons.tag, 'Policy number', v.policyNumber),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
-                  child: OutlinedButton.icon(
-                    onPressed: _openInsuranceCheck,
-                    icon: const Icon(Icons.open_in_new),
-                    label: const Text('Check insurance'),
+                if (settings.isUk)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+                    child: OutlinedButton.icon(
+                      onPressed: _openInsuranceCheck,
+                      icon: const Icon(Icons.open_in_new),
+                      label: const Text('Check insurance'),
+                    ),
                   ),
-                ),
               ],
             ),
           ),
@@ -411,20 +413,23 @@ class _VehicleFormPageState extends State<VehicleFormPage> {
                   return null;
                 },
               ),
-              ExpiryField(
-                kind: ExpiryKind.mot,
-                label: 'MOT expires (optional)',
-                value: _motDate,
-                saved: widget.existing?.motDate,
-                onChanged: (date) => setState(() => _motDate = date),
-              ),
-              ExpiryField(
-                kind: ExpiryKind.tax,
-                label: 'Tax due (optional)',
-                value: _taxDate,
-                saved: widget.existing?.taxDate,
-                onChanged: (date) => setState(() => _taxDate = date),
-              ),
+              // Hidden outside the UK, but any saved dates are kept.
+              if (settings.isUk)
+                ExpiryField(
+                  kind: ExpiryKind.mot,
+                  label: 'MOT expires (optional)',
+                  value: _motDate,
+                  saved: widget.existing?.motDate,
+                  onChanged: (date) => setState(() => _motDate = date),
+                ),
+              if (settings.isUk)
+                ExpiryField(
+                  kind: ExpiryKind.tax,
+                  label: 'Tax due (optional)',
+                  value: _taxDate,
+                  saved: widget.existing?.taxDate,
+                  onChanged: (date) => setState(() => _taxDate = date),
+                ),
               ExpiryField(
                 kind: ExpiryKind.insurance,
                 label: 'Insurance cover ends (optional)',

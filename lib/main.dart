@@ -160,7 +160,10 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       context: context,
       builder: (context) => AlertDialog(
         title: Text('Delete ${current.name}?'),
-        content: const Text('Vehicle Log'),
+        content: const Text(
+          'Its fuel, maintenance and receipt history will disappear from the '
+          'app too, on every device you sync. This cannot be undone.',
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),

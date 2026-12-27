@@ -52,6 +52,9 @@ class AppSettings extends ChangeNotifier {
   String _country = 'uk'; // the code of one of countryOptions
   String get country => _country;
 
+  // MOT, vehicle tax and the insurance check only exist in the UK.
+  bool get isUk => _country == 'uk';
+
   // True once the first start screens are finished.
   bool _setupDone = false;
   bool get setupDone => _setupDone;

@@ -30,7 +30,9 @@ class CountrySection extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           Text(
-            'Changing this leaves your units and currency as they are.',
+            'MOT, vehicle tax and the insurance check only show for the '
+            'United Kingdom. Changing this leaves your units and currency as '
+            'they are.',
             style: Theme.of(context).textTheme.bodySmall,
           ),
         ],

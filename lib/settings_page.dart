@@ -159,10 +159,11 @@ class _SettingsPageState extends State<SettingsPage> {
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
             title: const Text('Remind me when something is due'),
-            subtitle: const Text(
-              'Checks in the background and notifies you when an MOT, tax, '
-              'insurance renewal or service is due soon or overdue. Nothing '
-              'is sent between 21:00 and 08:00.',
+            subtitle: Text(
+              'Checks in the background and notifies you when '
+              '${settings.isUk ? 'an MOT, tax, ' : 'an '}insurance renewal '
+              'or service is due soon or overdue. Nothing is sent between '
+              '21:00 and 08:00.',
             ),
             value: settings.notifications,
             onChanged: _onNotificationsToggled,
