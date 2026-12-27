@@ -23,6 +23,8 @@ Personal project, in active development. It is tested on Linux (Debian) and Andr
 
 All data stays on your devices and on the share you set up. The app has no analytics, no accounts and no servers of its own. The sync password is kept in the system's secure storage.
 
+The app asks GitHub once a day if there is a new version. No vehicle data is sent, and you can turn this off in Settings.
+
 ## Licence
 
 GNU General Public License v3.0. See [LICENSE](LICENSE).

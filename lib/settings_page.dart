@@ -9,6 +9,7 @@ import 'reminder_notifier.dart';
 import 'settings.dart';
 import 'sync_config.dart';
 import 'sync_service.dart';
+import 'updates.dart';
 
 class SettingsPage extends StatefulWidget {
   final bool syncOnly; // show just the sync part (first start screens)
@@ -435,6 +436,8 @@ class _SettingsPageState extends State<SettingsPage> {
                     const SizedBox(height: 24),
                     _notificationsSection(context),
                   ],
+                  const SizedBox(height: 24),
+                  const UpdatesSection(),
                   const Divider(height: 40),
                 ],
                 _syncSection(context),

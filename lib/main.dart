@@ -11,6 +11,7 @@ import 'settings_page.dart';
 import 'stats_tab.dart';
 import 'sync_config.dart';
 import 'sync_service.dart';
+import 'updates.dart';
 import 'vehicle_tab.dart';
 import 'welcome_page.dart';
 
@@ -77,6 +78,10 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     _dataVersion = syncService.dataVersion;
     syncService.addListener(_onSyncChanged);
     _loadVehicles();
+    // Wait until the page is on screen, as this may show a message.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) UpdateService.checkQuietly(context);
+    });
   }
 
   @override
@@ -94,6 +99,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
           .notifyDataChanged(); // the background job may have changed data
       ReminderNotifier.check();
       syncService.runSync();
+      UpdateService.checkQuietly(context);
     }
   }
 

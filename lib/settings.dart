@@ -66,6 +66,10 @@ class AppSettings extends ChangeNotifier {
   bool _attachmentsFullSync = false;
   bool get attachmentsFullSync => _attachmentsFullSync;
 
+  // Look for a new version on GitHub once a day.
+  bool _autoUpdateCheck = true;
+  bool get autoUpdateCheck => _autoUpdateCheck;
+
   // Reads the saved settings from disk (called once when the app starts).
   Future<void> load() async {
     final prefs = await SharedPreferences.getInstance();
@@ -75,6 +79,7 @@ class AppSettings extends ChangeNotifier {
     _setupDone = prefs.getBool('setup_done') ?? false;
     _notifications = prefs.getBool('notifications') ?? false;
     _attachmentsFullSync = prefs.getBool('attachments_full_sync') ?? false;
+    _autoUpdateCheck = prefs.getBool('auto_update_check') ?? true;
     notifyListeners();
   }
 
@@ -127,6 +132,13 @@ class AppSettings extends ChangeNotifier {
     notifyListeners();
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool('attachments_full_sync', value);
+  }
+
+  Future<void> setAutoUpdateCheck(bool value) async {
+    _autoUpdateCheck = value;
+    notifyListeners();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('auto_update_check', value);
   }
 
   // e.g. "£12.50", "kr 12.50" or "12.50" (letters get a space after them)
