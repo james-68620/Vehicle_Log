@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'database.dart';
+import 'expiry_field.dart';
 import 'form_helpers.dart';
 import 'models.dart';
 import 'reminders.dart';
@@ -173,7 +174,7 @@ class _VehicleTabState extends State<VehicleTab> {
             title: 'MOT and tax',
             child: Column(
               children: [
-                _dueRow(context, Icons.event, 'MOT date', v.motDate),
+                _dueRow(context, Icons.event, 'MOT expires', v.motDate),
                 _dueRow(context, Icons.receipt_long, 'Tax due', v.taxDate),
               ],
             ),
@@ -187,9 +188,9 @@ class _VehicleTabState extends State<VehicleTab> {
                 _dueRow(
                   context,
                   Icons.shield_outlined,
-                  'Renewal date',
+                  'Cover ends',
                   v.insuranceDate,
-                  pastWord: 'Passed',
+                  pastWord: 'Ended',
                 ),
                 _row(Icons.business, 'Insurer', v.insurer),
                 if (v.policyNumber != null)
@@ -410,19 +411,25 @@ class _VehicleFormPageState extends State<VehicleFormPage> {
                   return null;
                 },
               ),
-              DateField(
-                label: 'MOT date (optional)',
+              ExpiryField(
+                kind: ExpiryKind.mot,
+                label: 'MOT expires (optional)',
                 value: _motDate,
+                saved: widget.existing?.motDate,
                 onChanged: (date) => setState(() => _motDate = date),
               ),
-              DateField(
-                label: 'Tax due date (optional)',
+              ExpiryField(
+                kind: ExpiryKind.tax,
+                label: 'Tax due (optional)',
                 value: _taxDate,
+                saved: widget.existing?.taxDate,
                 onChanged: (date) => setState(() => _taxDate = date),
               ),
-              DateField(
-                label: 'Insurance renewal date (optional)',
+              ExpiryField(
+                kind: ExpiryKind.insurance,
+                label: 'Insurance cover ends (optional)',
                 value: _insuranceDate,
+                saved: widget.existing?.insuranceDate,
                 onChanged: (date) => setState(() => _insuranceDate = date),
               ),
               TextFormField(

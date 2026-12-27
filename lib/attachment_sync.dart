@@ -4,12 +4,39 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as p;
 import 'package:smb_connect/smb_connect.dart';
+import 'package:uuid/uuid.dart';
 
 import 'attachments.dart';
 import 'database.dart';
 import 'models.dart';
 import 'settings.dart';
 import 'sync_service.dart';
+
+// Give up if the server stops responding for this long.
+const Duration _stallTimeout = Duration(seconds: 60);
+
+// What happened to the receipt files during a sync.
+class ReceiptSyncResult {
+  int uploaded = 0;
+  int downloaded = 0;
+  int failed = 0; // receipts with a problem
+  String? problem; // the first problem, in words
+
+  void addProblem(Object error) {
+    failed++;
+    problem ??= '$error';
+  }
+
+  // e.g. "Receipts: 2 uploaded, 1 failed (...)", or empty if nothing happened.
+  String get summary {
+    final parts = [
+      if (uploaded > 0) '$uploaded uploaded',
+      if (downloaded > 0) '$downloaded downloaded',
+      if (failed > 0) '$failed failed ($problem)',
+    ];
+    return parts.isEmpty ? '' : 'Receipts: ${parts.join(', ')}';
+  }
+}
 
 // Moves receipt files between this device and the server.
 //
@@ -21,7 +48,11 @@ class AttachmentSync {
   AttachmentSync._();
 
   // Runs at the end of every data sync, on the connection it already has.
-  static Future<void> run(SmbConnect connect, String remoteFolder) async {
+  static Future<ReceiptSyncResult> run(
+    SmbConnect connect,
+    String remoteFolder,
+  ) async {
+    final result = ReceiptSyncResult();
     final folder = await _ensureFolder(connect, remoteFolder);
 
     final onServer = <String>{};
@@ -38,6 +69,7 @@ class AttachmentSync {
       final localSmall = File(p.join(dir, smallName));
       final localOriginal = File(p.join(dir, originalName));
 
+      var uploaded = false;
       try {
         // Deleted somewhere: remove the files from the server and from here.
         if (a.deleted) {
@@ -56,13 +88,16 @@ class AttachmentSync {
         if (!onServer.contains(smallName) && await localSmall.exists()) {
           await _upload(connect, '$remoteFolder/$smallName', localSmall);
           onServer.add(smallName);
+          uploaded = true;
         }
         if (a.kind == 'image' &&
             !onServer.contains(originalName) &&
             await localOriginal.exists()) {
           await _upload(connect, '$remoteFolder/$originalName', localOriginal);
           onServer.add(originalName);
-          // The server keeps the original now, so free the space here.
+          uploaded = true;
+          // The upload was checked, so the server's copy is complete and this
+          // one can go to free up space.
           await localOriginal.delete();
         }
 
@@ -71,11 +106,15 @@ class AttachmentSync {
             onServer.contains(smallName) &&
             !await localSmall.exists()) {
           await _download(connect, '$remoteFolder/$smallName', localSmall);
+          result.downloaded++;
         }
       } catch (e) {
         debugPrint('Receipt ${a.id}: $e'); // carry on with the others
+        result.addProblem(e is TimeoutException ? 'server too slow' : e);
       }
+      if (uploaded) result.uploaded++;
     }
+    return result;
   }
 
   // ---- fetching a single file when you open it ----
@@ -120,35 +159,51 @@ class AttachmentSync {
     if (file.isExists) await connect.delete(file);
   }
 
-  // Uploads under a temporary name, then renames, so a half-sent file can
-  // never be mistaken for a finished one.
+  // A temporary name nobody else is using, so two syncs at the same moment
+  // (the app and Android's background job) can't write to the same file.
+  static String _tempName(String path) => '$path.${const Uuid().v4()}.part';
+
+  // Uploads under a temporary name, checks the size, then renames, so a
+  // half-sent file can never be mistaken for a finished one.
   static Future<void> _upload(
     SmbConnect connect,
     String path,
     File local,
   ) async {
-    final temp = '$path.part';
-    var file = await connect.file(temp);
-    if (file.isExists) await connect.delete(file); // left over from a failure
-    file = await connect.createFile(temp);
-
-    final writer = await connect.openWrite(file);
-    var sinceFlush = 0;
-    await for (final chunk in local.openRead()) {
-      writer.add(chunk);
-      sinceFlush += chunk.length;
-      if (sinceFlush > 2 * 1024 * 1024) {
-        await writer.flush();
-        sinceFlush = 0;
+    final size = await local.length();
+    final temp = _tempName(path);
+    try {
+      final file = await connect.createFile(temp);
+      final writer = await connect.openWrite(file);
+      var sinceFlush = 0;
+      await for (final chunk in local.openRead()) {
+        writer.add(chunk);
+        sinceFlush += chunk.length;
+        if (sinceFlush > 1024 * 1024) {
+          await writer.flush().timeout(_stallTimeout);
+          sinceFlush = 0;
+        }
       }
-    }
-    await writer.flush();
-    await writer.close();
+      await writer.flush().timeout(_stallTimeout);
+      await writer.close().timeout(_stallTimeout);
 
-    await connect.rename(file, path);
+      // The package doesn't report a failed rename, so look for ourselves.
+      await connect.rename(await connect.file(temp), path);
+      final finished = await connect.file(path);
+      if (!finished.isExists || finished.size != size) {
+        throw 'the upload did not finish properly';
+      }
+    } catch (_) {
+      try {
+        await _deleteRemote(connect, temp).timeout(_stallTimeout);
+      } catch (_) {
+        // The connection is probably gone; nothing more to do.
+      }
+      rethrow;
+    }
   }
 
-  // Downloads to a temporary file, then renames it into place.
+  // Downloads to a temporary file, checks the size, then renames it into place.
   static Future<void> _download(
     SmbConnect connect,
     String remotePath,
@@ -160,22 +215,27 @@ class AttachmentSync {
           'uploaded from the other device.';
     }
 
-    final part = File('${target.path}.part');
+    final part = File(_tempName(target.path));
     final sink = part.openWrite();
     try {
       final stream = await connect.openRead(remote);
-      await for (final chunk in stream) {
-        sink.add(chunk);
+      await for (final chunk in stream.timeout(_stallTimeout)) {
+        // Copy each piece: the package reuses the same memory for the next
+        // one, which could otherwise damage the file as it is being saved.
+        sink.add(Uint8List.fromList(chunk));
       }
       await sink.flush();
-    } catch (e) {
+      await sink.close();
+      if (await part.length() != remote.size) {
+        throw 'The download did not finish properly. Please try again.';
+      }
+      await part.rename(target.path);
+    } catch (_) {
       try {
         await sink.close();
       } catch (_) {}
       if (await part.exists()) await part.delete();
       rethrow;
     }
-    await sink.close();
-    await part.rename(target.path);
   }
 }

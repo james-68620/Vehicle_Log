@@ -63,13 +63,16 @@ class SyncService extends ChangeNotifier {
       if (!config.enabled || !config.isComplete) {
         result = const SyncResult(false, 'Sync is not set up (see Settings)');
       } else {
-        final changed = await _syncOnce(config);
+        final (changed, receipts) = await _syncOnce(config);
         _lastSync = DateTime.now();
         await SyncConfigStore.setLastSync(_lastSync!);
         if (changed > 0) _dataVersion++;
         result = SyncResult(
           true,
-          changed == 0 ? 'Up to date' : 'Synced: $changed changes received',
+          [
+            changed == 0 ? 'Up to date' : 'Synced: $changed changes received',
+            if (receipts.isNotEmpty) receipts,
+          ].join('. '),
         );
       }
     } on TimeoutException {
@@ -161,8 +164,9 @@ class SyncService extends ChangeNotifier {
     return '${_folderPath(config)}/attachments';
   }
 
-  // One full sync. Returns how many records were received from other devices.
-  Future<int> _syncOnce(SyncConfig config) async {
+  // One full sync. Returns how many records were received from other devices,
+  // and a sentence about the receipt files (empty if nothing happened).
+  Future<(int, String)> _syncOnce(SyncConfig config) async {
     final deviceId = await SyncConfigStore.deviceId();
     final ownName = '$deviceId.json';
     final connect = await _connect(config);
@@ -201,13 +205,19 @@ class SyncService extends ChangeNotifier {
       // 3. Receipt files: upload new ones, remove deleted ones and, in full
       // mode, download the ones this device is missing. A problem here must
       // not make the data sync itself fail.
+      String receipts;
       try {
-        await AttachmentSync.run(connect, '$folderPath/attachments');
+        final result = await AttachmentSync.run(
+          connect,
+          '$folderPath/attachments',
+        );
+        receipts = result.summary;
       } catch (e) {
         debugPrint('Receipt sync problem: $e');
+        receipts = 'Receipts could not be synced: $e';
       }
 
-      return changed;
+      return (changed, receipts);
     } finally {
       await connect.close();
     }
